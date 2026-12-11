@@ -142,6 +142,11 @@
   .line.you .av{background:var(--velvet);border-color:var(--velvet)}
   .more8{display:flex;justify-content:center;gap:10px;align-items:center;flex-wrap:wrap;padding:0 16px 16px}
   .more8 .meta{font-size:14px}
+  .popbg{position:fixed;inset:0;z-index:9000;background:rgba(28,20,24,.78);display:flex;align-items:center;justify-content:center;padding:14px}
+  .popbox{background:var(--paper);width:min(760px,100%);max-height:90vh;overflow:auto;border-radius:16px;border:3px solid var(--gold);padding:16px 18px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+  .pophd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px}
+  .pophd h3{margin:0;color:var(--velvet);font-size:22px}
+  .popx{flex:none;background:var(--velvet);color:#fff;border:0;border-radius:10px;width:42px;height:42px;font-size:19px}
   .credit{font-size:11.5px;color:var(--muted);text-align:center;margin:6px 0 0}
 
   /* controls */
@@ -681,7 +686,7 @@
       html += listenBar();
       html += arr(d.paragraphs).map(x => `<p>${rich(x)}</p>`).join('');
       speech += arr(d.paragraphs).map(plain).join(' ');
-      if (arr(d.knownfor).length) html += `<h4 class="serif" style="color:var(--velvet);margin:14px 0 4px">Best known for</h4><div class="chips">${arr(d.knownfor).map(k => `<span class="chip">★ ${rich(k)}</span>`).join('')}</div>`;
+      if (arr(d.knownfor).length) html += `<h4 class="serif" style="color:var(--velvet);margin:14px 0 2px">Best known for</h4><p class="ex" style="margin:0 0 6px">Tap any one to learn more.</p><div class="chips">${arr(d.knownfor).map((k, i) => `<button class="chip" data-k="${i}">★ ${rich(k)} <span style="color:var(--velvet);font-weight:800">＋</span></button>`).join('')}</div>`;
       if (d.rise) { html += `<div class="rise"><b>🌱 How They Got There.</b> ${rich(d.rise)}</div>`; speech += ' How they got there. ' + plain(d.rise); }
       if (d.signature) html += `<div class="gold-box"><b>Signature:</b> ${rich(d.signature)}</div>`;
     }
@@ -742,6 +747,45 @@
     }
     panel.innerHTML = html;
     wireListen([{ text: speech, voice: v }]);
+    if (id === 'famous') panel.querySelectorAll('[data-k]').forEach(b => b.onclick = () => openChip(plain(d.knownfor[+b.dataset.k])));
+  }
+
+  // ---------- "Best known for" pop-ups: 2 to 3 paragraphs, plus an AI picture for objects, places and animals ----------
+  async function openChip(item) {
+    stopAudio();
+    const p = state.person;
+    const bg = document.createElement('div'); bg.className = 'popbg';
+    bg.innerHTML = `<div class="popbox" role="dialog" aria-label="${esc(item)}"><div class="pophd"><h3>★ ${esc(item)}</h3><button class="popx" aria-label="Close">✕</button></div><div class="popbody">${waiting('The Curator is pulling the file...')}</div></div>`;
+    document.body.appendChild(bg);
+    const close = () => { stopAudio(); bg.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    bg.addEventListener('click', e => { if (e.target === bg) close(); });
+    bg.querySelector('.popx').onclick = close;
+    const body = bg.querySelector('.popbody');
+    const ck = p.name + ':chip:' + item;
+    try {
+      const d = state.cache[ck] || await api(personBody({ mode: 'chip', item }));
+      if (!bg.isConnected) return;
+      if (d.unknown) { body.innerHTML = `<div class="err">${esc(d.message)}</div>`; return; }
+      state.cache[ck] = d;
+      body.innerHTML = `${d.picture ? '<div class="scene" id="chipPic" style="border-radius:12px;overflow:hidden;margin-bottom:12px"><div><div class="hourglass">⏳</div><div>Painting a picture...</div></div></div>' : ''}
+        <h4 class="serif" style="color:var(--onyx);font-size:21px;margin:0 0 6px">${esc(d.title || item)}</h4>${arr(d.paragraphs).map(x => `<p>${rich(x)}</p>`).join('')}
+        <div class="listen"><button class="cbtn" id="chipListen">🔊 Listen</button><button class="sbtn" id="chipPhotos">📷 See Photos</button><button class="sbtn" id="chipClose">Close</button></div>`;
+      body.querySelector('#chipListen').onclick = () => speak([{ text: plain(d.title || item) + '. ' + arr(d.paragraphs).map(plain).join(' '), voice: histVoice() }]);
+      body.querySelector('#chipPhotos').onclick = () => { close(); seePhotos(item + ' ' + p.name); };
+      body.querySelector('#chipClose').onclick = close;
+      if (d.picture) {
+        try {
+          const key = 'chip-' + p.name + '-' + item;
+          const r = await fetch('/api/images', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: d.picture, key }) });
+          const pic = await r.json();
+          if (!r.ok || !pic.src) throw new Error();
+          if (bg.isConnected) body.querySelector('#chipPic').innerHTML = `<img src="${pic.src}" alt="Illustration of ${esc(item)}"><span class="lbl">AI illustration</span>`;
+          if (!pic.saved && pic.src.startsWith('data:image/png')) shrinkAndSave(pic.src, key);
+        } catch (e) { const el = bg.isConnected && body.querySelector('#chipPic'); if (el) el.remove(); }
+      }
+    } catch (e) { body.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
   }
 
   // ---------- Legacy Panel: lines, Keep the Conversation Going, Jump In ----------
