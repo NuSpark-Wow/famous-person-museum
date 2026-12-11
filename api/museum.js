@@ -188,7 +188,7 @@ module.exports = async (req, res) => {
   // Saved rooms come back right away and don't count against anyone's tries
   const savedKey = mode === 'section' && SECTIONS[body.section] ? PFX + 'sec:' + norm(person) + ':' + body.section
     : mode === 'hall' && WINGS[body.wing] ? PFX + 'hall:' + body.wing
-    : mode === 'check' ? PFX + 'chk:' + norm(body.name)
+    : mode === 'check' ? PFX + 'chk2:' + norm(body.name)
     : mode === 'report' ? PFX + 'rep:' + norm(person) + ':' + (body.double ? 'd' : 's') : '';
   if (savedKey) {
     const saved = await kvGet(savedKey);
@@ -217,7 +217,7 @@ Exactly 8 people: the most iconic names in this wing, a mix of eras from classic
 Figure out which famous person they mean (fix spelling, use the best-known person with that name).
 ${NOT_HERE}
 If several famous people share the name and you can't tell which, reply {"choices":[{"name":"full name","knownfor":"a few words"}]} with 2 to 4 options.
-Otherwise reply {"name":"full name as best known","years":"birth year to death year, or born year","knownfor":"a few words on what they are famous for","title":"short museum title like 'Hollywood Legend' or '16th President of the United States'","voice":"male or female, matching how the person is publicly known, so the museum's Historian voice matches","wing":"the best fitting wing id from: ${Object.keys(WINGS).join(', ')}", ${WIKI_RULE}}`;
+Otherwise reply {"name":"full name as best known","years":"birth year to death year, or born year","knownfor":"a short phrase of 4 to 10 words, no full sentence (for example 'six NBA championships with the Chicago Bulls')","title":"short museum title like 'Hollywood Legend' or '16th President of the United States'","voice":"male or female, matching how the person is publicly known, so the museum's Historian voice matches","wing":"the best fitting wing id from: ${Object.keys(WINGS).join(', ')}", ${WIKI_RULE}}`;
       const out = await callJSON(FAST_MODEL, VOICE, ask, 700);
       if (!out.unknown && !out.choices && out.name) await kvSet(savedKey, out, DAYS30);
       return res.status(200).json(out);
