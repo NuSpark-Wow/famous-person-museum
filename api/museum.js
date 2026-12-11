@@ -62,14 +62,10 @@ Give 5 facts if you can confirm 5. Fewer is better than wrong.`
   debate: {
     tokens: 2600, model: 'fast',
     ask: `Write the room THE LEGACY PANEL: four museum regulars talk about this person's legacy, like friends chatting on a museum bench. Keep it lively, short and fun, more interesting than a textbook.
-The panel:
-- bill: an older man who remembers this person's era (or their impact) firsthand. Warm, nostalgic.
-- megan: a big fan who can rattle off highlights.
-- brian: the friendly skeptic. He asks whether they are a little overrated or which part is overhyped, about the WORK only, never personal or mean.
-- emily: a younger woman with today's view of why they still matter, and she recommends someone else to check out too (for example 'If you like Jimmy Stewart, you should check out Henry Fonda too').
+{{CAST}}
 Include a moment where someone pushes back on the skeptic in a fun way, like 'What, are you nuts?'. End on a positive note everyone agrees on.
-For presidents and political leaders: no partisan arguments. The skeptic only asks fair, widely discussed questions about how history judges them, and the panel stays balanced and respectful.
-JSON: {"title":"short title","intro":"one sentence setting the scene","lines":[{"who":"bill or megan or brian or emily","text":"what they say, 1 to 3 sentences"}],"verdict":"one sentence the whole panel agrees on about their legacy","also":[{"name":"a similar famous person someone recommended","wiki":"exact English Wikipedia title"}]}
+{{POLITICS}}
+JSON: {"title":"short title","intro":"one sentence setting the scene","lines":[{"who":"oldtimer or superfan or skeptic or newgen","text":"what they say, 1 to 3 sentences"}],"verdict":"one sentence the whole panel agrees on about their legacy","also":[{"name":"a similar famous person someone recommended","wiki":"exact English Wikipedia title"}]}
 Exactly 10 lines, speakers mixed naturally, everyone speaks at least twice. "also" has 1 or 2 people mentioned in the talk.`
   },
   similar: {
@@ -79,6 +75,24 @@ JSON: {"title":"If You Like [first and last name]...","intro":"one sentence","pe
 Exactly 8 people, most fitting first.`
   }
 };
+
+// The Legacy Panel. Each persona has two names (and voices) that take turns from exhibit to exhibit.
+const PERSONAS = {
+  oldtimer: { names: ['Bill', 'Roger'], about: 'an older man who remembers this person\'s era (or their impact) firsthand. Warm, nostalgic.' },
+  superfan: { names: ['Megan', 'Heather'], about: 'a big fan (a woman) who can rattle off highlights.' },
+  skeptic: { names: ['Brian', 'Chris'], about: 'the friendly skeptic (a man). He asks whether they are a little overrated or which part is overhyped, about the WORK only, never personal or mean.' },
+  newgen: { names: ['Sam', 'Jessica'], about: 'a younger woman with today\'s view of why they still matter. She likes to recommend someone else to check out too (for example \'If you like Jimmy Stewart, you should check out Henry Fonda too\').' }
+};
+const POLITICS = 'For presidents and political leaders: no partisan arguments. The skeptic only asks fair, widely discussed questions about how history judges them, and the panel stays balanced and respectful.';
+function castOf(body) {
+  const c = body && typeof body.cast === 'object' ? body.cast : {};
+  const out = {};
+  for (const k of Object.keys(PERSONAS)) out[k] = PERSONAS[k].names.includes(c[k]) ? c[k] : PERSONAS[k].names[0];
+  return out;
+}
+function castText(cast) {
+  return 'The panel today (use these exact names when they talk to each other):\n' + Object.keys(PERSONAS).map(k => `- ${k}: ${cast[k]}, ${PERSONAS[k].about}`).join('\n');
+}
 
 const WINGS = {
   movies: 'Movie Stars: legendary film actors and actresses from the silent era to today',
@@ -186,8 +200,9 @@ module.exports = async (req, res) => {
   }
 
   // Saved rooms come back right away and don't count against anyone's tries
-  const savedKey = mode === 'section' && SECTIONS[body.section] ? PFX + 'sec:' + norm(person) + ':' + body.section
-    : mode === 'hall' && WINGS[body.wing] ? PFX + 'hall:' + body.wing
+  const castSig = Object.values(castOf(body)).join('-').toLowerCase();
+  const savedKey = mode === 'section' && SECTIONS[body.section] ? PFX + 'sec:' + norm(person) + ':' + body.section + (body.section === 'debate' ? ':' + castSig : '')
+    : mode === 'hall' && WINGS[body.wing] ? PFX + 'hall2:' + body.wing
     : mode === 'check' ? PFX + 'chk2:' + norm(body.name)
     : mode === 'report' ? PFX + 'rep:' + norm(person) + ':' + (body.double ? 'd' : 's') : '';
   if (savedKey) {
@@ -204,8 +219,8 @@ module.exports = async (req, res) => {
       if (!wing) return res.status(400).json({ error: 'Pick a wing first.' });
       const ask = `Set up this WING of the museum: ${wing}.
 JSON: {"welcome":"2 to 3 warm sentences welcoming visitors to this wing","scene":"one or two sentences describing a grand, inviting museum hall for this wing, for an AI picture: architecture, lighting, the kinds of objects on display in general terms (for example spotlights, gold frames, costumes on mannequins, trophies in glass cases). A few ordinary visitors of different ages and backgrounds. Do NOT include any real or famous person, face on a poster, brand, logo, character or readable text.","people":[{"name":"full name","years":"birth year to death year, or born year","knownfor":"a few words on what they are famous for", ${WIKI_RULE}}]}
-Exactly 8 people: the most iconic names in this wing, a mix of eras from classic to modern, men and women, and people of different backgrounds. Only people the museum would honor.`;
-      const out = await callJSON(FAST_MODEL, VOICE, ask, 2000);
+Exactly 24 people, in three groups of 8 that each stand on their own: each group of 8 mixes eras from classic to modern, men and women, and people of different backgrounds. The first group holds the most iconic names, then the next 8, then 8 more. No one appears twice. Only people the museum would honor. Keep "knownfor" to a short phrase of 4 to 10 words.`;
+      const out = await callJSON(FAST_MODEL, VOICE, ask, 4200);
       await kvSet(savedKey, out, DAYS30);
       return res.status(200).json(out);
     }
@@ -227,8 +242,39 @@ Otherwise reply {"name":"full name as best known","years":"birth year to death y
       const sec = SECTIONS[body.section];
       if (!sec) return res.status(400).json({ error: 'Unknown room' });
       if (!person) return res.status(400).json({ error: 'Pick a person first.' });
-      const out = await callJSON(sec.model === 'rich' ? MODEL : FAST_MODEL, VOICE, personLine(body) + '\n' + NOT_HERE + '\n\n' + sec.ask, sec.tokens);
+      const ask = sec.ask.replace('{{CAST}}', castText(castOf(body))).replace('{{POLITICS}}', POLITICS);
+      const out = await callJSON(sec.model === 'rich' ? MODEL : FAST_MODEL, VOICE, personLine(body) + '\n' + NOT_HERE + '\n\n' + ask, sec.tokens);
       if (!out.unknown) await kvSet(savedKey, out, DAYS30);
+      return res.status(200).json(out);
+    }
+
+    if (mode === 'panel') {
+      if (!person) return res.status(400).json({ error: 'Pick a person first.' });
+      const cast = castOf(body);
+      const so = (Array.isArray(body.lines) ? body.lines.slice(-14) : []).map(l => `${cast[l.who] || 'Someone'}: ${clip(l.text, 300)}`).join('\n');
+      let ask;
+      if (body.kind === 'jump') {
+        const q = clip(body.question, 500);
+        if (!q) return res.status(400).json({ error: 'Type or say your question or comment first.' });
+        ask = `${castText(cast)}
+${POLITICS}
+The panel has been talking about this person's legacy. Here is the conversation so far:
+${so}
+
+A museum visitor just jumped in with: ${q}
+
+Write the panel's reaction: 6 to 8 lines where they take up the visitor's question or comment, all four react in character (the skeptic included), speaking to the visitor directly at least once. Stay accurate and positive. If it asks about private life or scandal, they politely steer back to the work and legacy. End with one line that brings the talk back to where they were.
+JSON: {"lines":[{"who":"oldtimer or superfan or skeptic or newgen","text":"1 to 3 sentences"}]}`;
+      } else {
+        ask = `${castText(cast)}
+Include fun back-and-forth. ${POLITICS}
+Here is the conversation so far:
+${so}
+
+Keep the conversation going: 10 more lines that pick up where they left off and bring up NEW points (other works, moments, honors, influence, fun what-ifs). Do not repeat what was already said. Everyone speaks at least twice. End on a positive note.
+JSON: {"lines":[{"who":"oldtimer or superfan or skeptic or newgen","text":"1 to 3 sentences"}],"verdict":"one new sentence the whole panel agrees on"}`;
+      }
+      const out = await callJSON(FAST_MODEL, VOICE, personLine(body) + '\n\n' + ask, 2200);
       return res.status(200).json(out);
     }
 

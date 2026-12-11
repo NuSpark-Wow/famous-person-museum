@@ -1,17 +1,24 @@
 // The Famous Person Museum — read-aloud voices (ElevenLabs)
 // Needs in Vercel Environment Variables: ELEVENLABS_API_KEY.
-// Legacy Panel voices: Bill (older man), Megan (woman), Brian (man), Emily (younger woman).
-// Historian voices: Brady (male) and Harper (female). The page picks the Historian voice to match the famous person.
+// Voices come from Paul's ElevenLabs library. Each Legacy Panel persona has two voices that take turns
+// from exhibit to exhibit: Old-Timer (Bill, Roger), Skeptic (Brian, Chris), Superfan (Megan, Heather),
+// New Generation (Sam, Jessica). Historian: Brady or Thomas for men, Harper or Claire for women.
 
 const { originOk, overLimit, readBody } = require('./_shared');
 
 const VOICES = {
   bill: 'pqHfZKP75CvOlQylNhV4',
-  megan: '5MxhuJFpo9hpzbxa88y6',
+  roger: 'CwhRBWXzGAHq8TQ4Fs17',
   brian: 'nPczCjzI2devNBz1zQrb',
-  emily: 'VUGQSU6BSEjkbudnJbOj',
+  chris: 'iP95p4xoKVk53GoZ742B',
+  megan: '5MxhuJFpo9hpzbxa88y6',
+  heather: 'plP9aw1rizYgjFfuvLQ7',
+  sam: 'WsU5LnUoaSi3ZJ4KjCD8',
+  jessica: 'r1KmysJdVYZjJCm4mL3b',
   brady: 'eVbXsk380msCd98VvvmQ',
-  harper: 'c1uwEpPUcC16tq1udqxk'
+  thomas: 'FzF9ACIefsb6wbrYVjf1',
+  harper: 'c1uwEpPUcC16tq1udqxk',
+  claire: 'umwdC76NumBsGtudno3p'
 };
 const TTS_MODEL = process.env.FPM_TTS_MODEL || 'eleven_turbo_v2_5';
 
