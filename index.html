@@ -134,7 +134,14 @@
   .door:hover{transform:translateY(-3px);box-shadow:inset 0 0 0 4px rgba(0,0,0,.18),0 8px 16px rgba(28,20,24,.35)}
   .door:after{content:"";position:absolute;right:12%;top:86%;width:7px;height:7px;border-radius:50%;background:var(--gold2)}
   .door .ic{font-size:clamp(26px,4vw,40px);line-height:1;background:rgba(255,255,255,.12);border:2px solid var(--gold);border-radius:50%;width:clamp(48px,7vw,70px);height:clamp(48px,7vw,70px);display:flex;align-items:center;justify-content:center}
-  .door .nm{font-size:12.5px;font-weight:700;line-height:1.25;text-align:center;color:var(--gold2)}
+  .door .nm{font-size:clamp(15px,1.7vw,20px);font-weight:800;line-height:1.2;padding:0 4px;text-align:center;color:var(--gold2)}
+  .jump{background:#fff;border:2px solid var(--gold);border-radius:14px;padding:12px 14px;margin-top:12px}
+  .jump h4{margin:0 0 4px;color:var(--velvet);font-size:18px}
+  .line.right.you .bub{background:var(--velvet);color:#fff;border-color:var(--velvet)}
+  .line.you .who{color:var(--gold2)}
+  .line.you .av{background:var(--velvet);border-color:var(--velvet)}
+  .more8{display:flex;justify-content:center;gap:10px;align-items:center;flex-wrap:wrap;padding:0 16px 16px}
+  .more8 .meta{font-size:14px}
   .credit{font-size:11.5px;color:var(--muted);text-align:center;margin:6px 0 0}
 
   /* controls */
@@ -313,6 +320,7 @@
     <button class="cbtn alt" id="bRestart">↺ Restart</button>
     <button class="cbtn alt" id="bPause">❚❚ Pause</button>
     <button class="cbtn alt" id="bStop">■ Stop</button>
+    <button class="cbtn alt" id="bMute">🔇 Mute</button>
     <div class="tools2">
       <span class="grp" title="Text size">Text <button id="szDown" aria-label="Smaller text">A−</button><button id="szUp" aria-label="Bigger text">A+</button></span>
       <span class="grp" title="Sound">🔊 <input type="range" id="vol" min="0" max="1" step="0.1" value="1" aria-label="Volume"><button class="slow" id="slow">Slower</button></span>
@@ -320,7 +328,9 @@
         <select id="narr" aria-label="Historian voice">
           <option value="auto">Matches the person</option>
           <option value="brady">👨🏻‍🏫 Brady</option>
+          <option value="thomas">👨🏾‍🏫 Thomas</option>
           <option value="harper">👩🏽‍🏫 Harper</option>
+          <option value="claire">👩🏻‍🏫 Claire</option>
         </select>
       </span>
     </div>
@@ -405,12 +415,24 @@
     { id: 'report', label: 'Exhibit Report', row: 2 }
   ];
 
-  const PANEL = {
-    bill: { name: 'Bill', av: '👴🏿', role: 'The Old-Timer', side: 'left' },
-    megan: { name: 'Megan', av: '👩🏾', role: 'The Superfan', side: 'right' },
-    brian: { name: 'Brian', av: '🧔🏽', role: 'The Skeptic', side: 'left' },
-    emily: { name: 'Emily', av: '👩🏼', role: 'The New Generation', side: 'right' }
+  // The Legacy Panel: each persona has two voices from Paul's ElevenLabs library that take turns from exhibit to exhibit.
+  const PERSONAS = {
+    oldtimer: { role: 'The Old-Timer', side: 'left', pick: [{ name: 'Bill', voice: 'bill', av: '👴🏿' }, { name: 'Roger', voice: 'roger', av: '👴🏻' }] },
+    superfan: { role: 'The Superfan', side: 'right', pick: [{ name: 'Megan', voice: 'megan', av: '👩🏾' }, { name: 'Heather', voice: 'heather', av: '👩🏻‍🦰' }] },
+    skeptic: { role: 'The Skeptic', side: 'left', pick: [{ name: 'Brian', voice: 'brian', av: '🧔🏽' }, { name: 'Chris', voice: 'chris', av: '🧔🏻' }] },
+    newgen: { role: 'The New Generation', side: 'right', pick: [{ name: 'Sam', voice: 'sam', av: '👩🏼' }, { name: 'Jessica', voice: 'jessica', av: '👩🏽' }] }
   };
+  const OLD_KEYS = { bill: 'oldtimer', megan: 'superfan', brian: 'skeptic', emily: 'newgen' };
+  const HISTORIANS = { male: [{ id: 'brady', name: 'Brady' }, { id: 'thomas', name: 'Thomas' }], female: [{ id: 'harper', name: 'Harper' }, { id: 'claire', name: 'Claire' }] };
+  const WELCOME_VOICES = ['harper', 'brady', 'claire', 'thomas'];
+  // Same person = same voices every visit (so saved panels always match the names); different people = different mix
+  const hash = t => { let h = 0; for (const c of String(t || '').toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  function castFor(name) {
+    const h = hash(name), out = {};
+    Object.keys(PERSONAS).forEach((k, i) => { const P = PERSONAS[k]; out[k] = Object.assign({ key: k, role: P.role, side: P.side }, P.pick[(h >> i) & 1]); });
+    return out;
+  }
+  const castNames = c => { const o = {}; Object.keys(c).forEach(k => o[k] = c[k].name); return o; };
 
   const WAIT_FACTS = [
     'The first star on the Hollywood Walk of Fame was installed in 1960.',
@@ -448,7 +470,7 @@
     if (!r.ok) throw new Error(d.error || 'Something went wrong. Please try again.');
     return d;
   }
-  const personBody = extra => Object.assign({ person: state.person.name, known: state.person.knownfor || '' }, extra);
+  const personBody = extra => Object.assign({ person: state.person.name, known: state.person.knownfor || '', cast: castNames(castFor(state.person.name)) }, extra);
   const scrollTo = id => {
     window.scrollTo({ top: $(id).offsetTop - document.querySelector('.controls').offsetHeight - 6, behavior: 'smooth' });
     if (window.parent !== window) try { window.parent.postMessage({ lwToolScroll: 1 }, '*'); } catch (e) {}
@@ -507,16 +529,27 @@
     box.innerHTML = `<div class="scene"><div><div class="hourglass">⏳</div><div>Opening the doors to the ${esc(w.name)} wing...</div></div></div>` + waiting('The Curator is setting up the wing...');
     try {
       const d = state.cache['hall:' + w.id] || await api({ mode: 'hall', wing: w.id });
+      state.hallSet = state.hallSet || {}; if (!state.cache['hall:' + w.id]) delete state.hallSet[w.id];
       if (state.wing !== w) return;
       state.cache['hall:' + w.id] = d;
       box.innerHTML = `<div class="scene" id="scene"><div><div class="hourglass">⏳</div><div>Painting the hall...</div></div></div>
         <div class="welcome">${rich(d.welcome)}<div class="listen" style="margin:8px 0 0"><button class="cbtn" id="hearWing">🔊 Hear the Welcome</button></div></div>
-        <div class="people">${arr(d.people).slice(0, 8).map((p, i) => `<button class="ptile" data-i="${i}"><div class="pic">${w.icon}</div><div class="txt"><strong>${esc(p.name)}</strong><span class="yrs">${esc(p.years || '')}</span><div>${esc(p.knownfor || '')}</div></div></button>`).join('')}</div>`;
-      $('hearWing').onclick = () => speak([{ text: plain(d.welcome), voice: 'harper' }]);
-      box.querySelectorAll('.ptile').forEach(b => {
-        const p = d.people[+b.dataset.i];
-        b.onclick = () => findPerson(p.name, null, p);
-      });
+        <div class="people" id="wingPeople"></div><div class="more8" id="more8"></div>`;
+      const wi = WINGS.indexOf(w);
+      $('hearWing').onclick = () => speak([{ text: plain(d.welcome), voice: WELCOME_VOICES[wi % WELCOME_VOICES.length] }]);
+      // 24 people in 3 sets of 8. Each visit opens on a random set; Show Me 8 More moves to the next one.
+      const sets = [];
+      for (let i = 0; i < arr(d.people).length; i += 8) sets.push(d.people.slice(i, i + 8));
+      state.hallSet = state.hallSet || {};
+      if (state.hallSet[w.id] == null) state.hallSet[w.id] = Math.floor(Math.random() * sets.length);
+      const draw = () => {
+        const n = state.hallSet[w.id] % sets.length, list = sets[n] || [];
+        $('wingPeople').innerHTML = list.map((p, i) => `<button class="ptile" data-i="${i}"><div class="pic">${w.icon}</div><div class="txt"><strong>${esc(p.name)}</strong><span class="yrs">${esc(p.years || '')}</span><div>${esc(p.knownfor || '')}</div></div></button>`).join('');
+        $('wingPeople').querySelectorAll('.ptile').forEach(b => { const p = list[+b.dataset.i]; b.onclick = () => findPerson(p.name, null, p); });
+        $('more8').innerHTML = sets.length > 1 ? `<span class="meta">Set ${n + 1} of ${sets.length}</span><button class="cbtn gold" id="show8">🎲 Show Me 8 More</button>` : '';
+        if ($('show8')) $('show8').onclick = () => { state.hallSet[w.id] = (state.hallSet[w.id] + 1) % sets.length; draw(); };
+      };
+      draw();
       drawScene(d.scene, w);
     } catch (e) {
       box.innerHTML = `<div class="welcome"><div class="err">${esc(e.message)}</div><div class="listen" style="margin-top:8px"><button class="cbtn" id="retryWing">Try Again</button></div></div>`;
@@ -568,12 +601,15 @@
   }
 
   // ---------- exhibit ----------
-  function histVoice() {
+  function historian() {
     const v = $('narr').value;
-    if (v !== 'auto') return v;
-    return state.person && /female/i.test(state.person.voice || '') ? 'harper' : 'brady';
+    const all = HISTORIANS.male.concat(HISTORIANS.female);
+    if (v !== 'auto') return all.find(x => x.id === v) || all[0];
+    const list = state.person && /female/i.test(state.person.voice || '') ? HISTORIANS.female : HISTORIANS.male;
+    return list[hash(state.person ? state.person.name : '') % 2];
   }
-  const histName = () => histVoice() === 'harper' ? 'Harper' : 'Brady';
+  const histVoice = () => historian().id;
+  const histName = () => historian().name;
 
   function openExhibit(p) {
     stopAudio(); stopMic();
@@ -671,16 +707,28 @@
       speech += arr(d.facts).slice(0, 5).map((f, i) => `Number ${i + 1}. ${plain(f.fact)} ${plain(f.detail)}`).join(' ');
     }
     if (id === 'debate') {
+      const cast = castFor(p.name);
+      const lines = arr(d.lines).map(l => ({ who: PERSONAS[l.who] ? l.who : (OLD_KEYS[l.who] || 'oldtimer'), text: l.text }));
+      state.panel = { person: p, cast, lines: lines.slice(), verdict: d.verdict || '', busy: false };
       html += `<p class="hook">${rich(d.intro || 'Four museum regulars sit down on the bench to talk legacy.')}</p>`;
-      html += `<div class="cast">${Object.values(PANEL).map(c => `<div><span>${c.av}</span><b>${c.name}</b><br>${c.role}</div>`).join('')}</div>`;
-      html += listenBar('Play the Panel');
-      html += `<div class="bench">${arr(d.lines).map((l, i) => { const c = PANEL[l.who] || PANEL.bill; return `<div class="line ${c.side}" id="ln${i}"><div class="av">${c.av}</div><div class="bub"><div class="who">${c.name}, ${c.role}</div>${rich(l.text)}</div></div>`; }).join('')}</div>`;
-      if (d.verdict) html += `<div class="verdict"><b>The panel agrees:</b> ${rich(d.verdict)}</div>`;
+      html += `<div class="cast">${Object.values(cast).map(c => `<div><span>${c.av}</span><b>${c.name}</b><br>${c.role}</div>`).join('')}</div>`;
+      html += listenBar('Play the Panel').replace('</div>', '<button class="cbtn gold" id="jumpTop">✋ Jump In</button></div>');
+      html += `<div class="bench" id="bench"></div><div id="verdictBox"></div>`;
+      html += `<div class="listen" style="margin-top:12px"><button class="cbtn" id="keepGoing">▶ Keep the Conversation Going</button><button class="cbtn gold" id="jumpBtn">✋ Jump In</button></div>
+        <div class="jump hidden" id="jumpBox"><h4>✋ Jump in with a question or comment</h4>${textBox('jumpTa', 'What do you want to ask or say to the panel?', 'Example: Was Vertigo really a flop when it first came out?')}
+        <div class="listen"><button class="cbtn" id="jumpSend">Send to the Panel</button><button class="sbtn mic" id="jumpMic">🎤 Talk</button><button class="sbtn" id="jumpCancel">Cancel</button></div><p class="ex">The mic stays on through pauses until you press Send. The panel will answer, then pick up where they left off.</p></div>`;
       if (arr(d.also).length) html += `<div class="gold-box"><b>The panel says check out:</b><div class="chips">${arr(d.also).map((a, i) => `<button class="chip" data-a="${i}">★ ${esc(a.name)}</button>`).join('')}</div></div>`;
       panel.innerHTML = html;
-      const items = arr(d.lines).map((l, i) => ({ text: plain(l.text), voice: PANEL[l.who] ? l.who : 'bill', line: i }));
-      if (d.verdict) items.push({ text: 'The panel agrees. ' + plain(d.verdict), voice: v });
-      wireListen(items);
+      lines.forEach(l => addLine(l));
+      drawVerdict();
+      wireTextBox('jumpTa');
+      $('bListen').onclick = () => speak(panelItems(0, true));
+      $('bNext').onclick = () => { const order = TABS.map(t => t.id); openTab(order[(order.indexOf(state.tab) + 1) % order.length]); };
+      $('keepGoing').onclick = keepGoing;
+      $('jumpBtn').onclick = $('jumpTop').onclick = openJump;
+      $('jumpCancel').onclick = () => { stopMic(); $('jumpBox').classList.add('hidden'); };
+      $('jumpMic').onclick = () => toggleMic('jumpTa', 'jumpMic');
+      $('jumpSend').onclick = sendJump;
       panel.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = d.also[+b.dataset.a]; findPerson(a.name, null, a); });
       return;
     }
@@ -694,6 +742,85 @@
     }
     panel.innerHTML = html;
     wireListen([{ text: speech, voice: v }]);
+  }
+
+  // ---------- Legacy Panel: lines, Keep the Conversation Going, Jump In ----------
+  let lineSeq = 0;
+  function lineHTML(l) {
+    if (l.who === 'you') return `<div class="line right you" id="${l.id}"><div class="av">🙋</div><div class="bub"><div class="who">You jumped in</div>${esc(l.text)}</div></div>`;
+    const c = state.panel.cast[l.who] || state.panel.cast.oldtimer;
+    return `<div class="line ${c.side}" id="${l.id}"><div class="av">${c.av}</div><div class="bub"><div class="who">${c.name}, ${c.role}</div>${rich(l.text)}</div></div>`;
+  }
+  function addLine(l, afterId) {
+    l.id = l.id || 'ln' + (++lineSeq);
+    const bench = $('bench'); if (!bench) return l;
+    const after = afterId && $(afterId);
+    if (after) after.insertAdjacentHTML('afterend', lineHTML(l)); else bench.insertAdjacentHTML('beforeend', lineHTML(l));
+    return l;
+  }
+  function drawVerdict() {
+    const v = $('verdictBox'); if (v) v.innerHTML = state.panel.verdict ? `<div class="verdict"><b>The panel agrees:</b> ${rich(state.panel.verdict)}</div>` : '';
+  }
+  const lineItem = l => ({ text: plain(l.text), voice: (state.panel.cast[l.who] || state.panel.cast.oldtimer).voice, line: l.id });
+  function panelItems(from, withVerdict) {
+    const items = state.panel.lines.slice(from).filter(l => l.who !== 'you').map(lineItem);
+    if (withVerdict && state.panel.verdict) items.push({ text: 'The panel agrees. ' + plain(state.panel.verdict), voice: histVoice() });
+    return items;
+  }
+  function panelBusy(on, msg) {
+    state.panel.busy = on;
+    ['keepGoing', 'jumpSend'].forEach(id => { if ($(id)) $(id).disabled = on; });
+    const old = $('panelWait'); if (old) old.remove();
+    if (on && $('bench')) $('bench').insertAdjacentHTML('beforeend', `<div class="line left" id="panelWait"><div class="av">⏳</div><div class="bub"><span class="hourglass" style="font-size:20px">⏳</span> ${esc(msg)}</div></div>`);
+  }
+  async function keepGoing() {
+    const P = state.panel; if (!P || P.busy) return;
+    stopAudio(); panelBusy(true, 'The panel is getting back into it...');
+    try {
+      const d = await api(personBody({ mode: 'panel', kind: 'more', lines: P.lines.filter(l => l.who !== 'you').map(l => ({ who: l.who, text: plain(l.text) })) }));
+      if (state.panel !== P) return;
+      panelBusy(false);
+      const start = P.lines.length;
+      arr(d.lines).forEach(l => { const ln = addLine({ who: PERSONAS[l.who] ? l.who : 'oldtimer', text: l.text }); P.lines.push(ln); });
+      if (d.verdict) { P.verdict = d.verdict; drawVerdict(); }
+      speak(panelItems(start, false));
+    } catch (e) { panelBusy(false); toast(e.message); }
+  }
+  function openJump() {
+    const a = state.audio;
+    // Remember where the panel was, so they can pick back up after answering
+    state.panel.resume = a.queue && a.queue.length ? a.queue.slice() : null;
+    state.panel.at = a.lineNow || null;
+    stopAudio();
+    $('jumpBox').classList.remove('hidden');
+    $('jumpBox').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    $('jumpTa').focus();
+  }
+  async function sendJump() {
+    stopMic();
+    const P = state.panel; if (!P || P.busy) return;
+    const q = $('jumpTa').value.trim();
+    if (!q) { toast('Type or say your question or comment first'); return; }
+    $('jumpTa').value = ''; $('jumpBox').classList.add('hidden');
+    // Your comment goes right after the line that was playing (or at the end)
+    const at = P.at && $(P.at) ? P.at : null;
+    const you = addLine({ who: 'you', text: q }, at);
+    const idx = at ? P.lines.findIndex(l => l.id === at) + 1 : P.lines.length;
+    P.lines.splice(idx, 0, you);
+    $(you.id).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    panelBusy(true, 'The panel is talking it over...');
+    try {
+      const upTo = P.lines.slice(0, idx).filter(l => l.who !== 'you').map(l => ({ who: l.who, text: plain(l.text) }));
+      const d = await api(personBody({ mode: 'panel', kind: 'jump', question: q, lines: upTo }));
+      if (state.panel !== P) return;
+      panelBusy(false);
+      let after = you.id; const added = [];
+      arr(d.lines).forEach((l, i) => { const ln = addLine({ who: PERSONAS[l.who] ? l.who : 'oldtimer', text: l.text }, after); P.lines.splice(idx + 1 + i, 0, ln); after = ln.id; added.push(ln); });
+      const items = added.map(lineItem);
+      if (P.resume) items.push(...P.resume); // then back to the normal flow
+      P.resume = null; P.at = null;
+      speak(items);
+    } catch (e) { panelBusy(false); toast(e.message); }
   }
 
   // ---------- Ask the Historian (up to 3 questions) ----------
@@ -834,10 +961,11 @@
   }
   function speak(items) {
     stopAudio();
+    if (state.muted) { toast('Sound is muted. Tap Sound On to listen.'); return; }
     const a = state.audio;
     a.items = items.slice();
     a.queue = [];
-    items.forEach(it => chunks(it.text).forEach(c => a.queue.push({ text: c, voice: it.voice, line: it.line })));
+    items.forEach(it => { if (it.chunked) a.queue.push(it); else chunks(it.text).forEach(c => a.queue.push({ text: c, voice: it.voice, line: it.line, chunked: true })); });
     a.paused = false; $('bPause').textContent = '❚❚ Pause';
     toast('Getting the voices ready...');
     a.run = (a.run || 0) + 1;
@@ -851,7 +979,7 @@
     const a = state.audio;
     if (run !== a.run) return;
     document.querySelectorAll('.line.speaking').forEach(x => x.classList.remove('speaking'));
-    if (!a.queue.length) { a.el = null; return; }
+    if (!a.queue.length) { a.el = null; a.lineNow = null; return; }
     const job = a.queue.shift();
     const next = a.queue[0];
     try {
@@ -862,7 +990,8 @@
       a.el = el;
       el.onended = () => playNext(run, nextReady && nextReady.then(b => b || fetchVoice(next)));
       el.volume = +$('vol').value; el.defaultPlaybackRate = el.playbackRate = $('slow').classList.contains('on') ? 0.85 : 1;
-      if (job.line != null && $('ln' + job.line)) { const ln = $('ln' + job.line); ln.classList.add('speaking'); ln.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      a.lineNow = job.line || null;
+      if (job.line && $(job.line)) { const ln = $(job.line); ln.classList.add('speaking'); ln.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
       if (!a.paused) el.play().catch(() => {});
     } catch (e) { toast('The voices are resting right now. Please try again.'); }
   }
@@ -895,6 +1024,14 @@
     else { a.paused = true; a.el.pause(); $('bPause').textContent = '▶ Resume'; }
   };
   $('bStop').onclick = () => { stopAudio(); stopMic(); };
+  // Mute: silences every voice until tapped again
+  $('bMute').onclick = () => {
+    state.muted = !state.muted;
+    if (state.muted) stopAudio();
+    $('bMute').textContent = state.muted ? '🔊 Sound On' : '🔇 Mute';
+    $('bMute').classList.toggle('alt', !state.muted);
+    toast(state.muted ? 'Sound is muted' : 'Sound is back on');
+  };
   const ZOOMS = [1, 1.15, 1.3]; let zi = 0;
   function applyZoom() { document.querySelectorAll('.wrap').forEach(el => el.style.zoom = ZOOMS[zi]); toast(['Regular', 'Large', 'Extra Large'][zi] + ' text'); }
   $('szUp').onclick = () => { if (zi < ZOOMS.length - 1) { zi++; applyZoom(); } };
