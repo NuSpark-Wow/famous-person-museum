@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function () {
+  if (window.__lwgate) return; window.__lwgate = 1;
+  var JOIN = "https://nusparklearnwow.com/join/", LOGIN = "https://nusparklearnwow.com/membership-login/";
+  var LW = { pass: null, vid: "" };
+  try { LW.vid = localStorage.getItem("lw_vid") || ""; if (!LW.vid) { LW.vid = (Date.now().toString(36) + Math.random().toString(36).slice(2, 12)); localStorage.setItem("lw_vid", LW.vid); } }
+  catch (e) { LW.vid = "s" + Math.random().toString(36).slice(2, 12); }
+  var okHost = /(^|\.)(nusparklearnwow|nusparkpublishing|nusparkmarketing)\.com$/;
+  var ready = new Promise(function (done) {
+    if (window.parent === window) return done();
+    var fin = false, end = function () { if (!fin) { fin = true; done(); } };
+    window.addEventListener("message", function (e) {
+      var d = e.data; if (!d || d.type !== "lw-pass") return;
+      try { if (!okHost.test(new URL(e.origin).hostname)) return; } catch (x) { return; }
+      LW.pass = d.pass || null;
+      if (d.vid && /^[a-z0-9]{6,40}$/i.test(d.vid)) LW.vid = "w" + d.vid;
+      end();
+    });
+    try { window.parent.postMessage({ type: "lw-pass-request" }, "*"); } catch (x) {}
+    setTimeout(end, 1500);
+  });
+
+  var lastAct = 0;
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { window.addEventListener(ev, function (e) { if (e.isTrusted) lastAct = Date.now(); }, true); });
+
+  var shown = false;
+  function show(j) {
+    if (shown) return; shown = true;
+    var reason = j && j.lwgate;
+    var title = reason === "budget" ? "You've reached this month's limit" : reason === "preview" ? "This is a members feature" : "You've used your tries";
+    var text = reason === "budget"
+      ? "Your membership has hit its monthly usage limit. It resets at the start of next month. Questions? Contact us at nusparklearnwow.com/support."
+      : "Join LearnWow to unlock all 50+ experiences. 7-day trial, then $29.99/month. Cancel anytime.";
+    var box = document.createElement("div");
+    box.setAttribute("style", "position:fixed;inset:0;z-index:2147483647;background:rgba(10,25,60,.72);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif");
+    var btn = "display:inline-block;margin:6px;padding:14px 28px;border-radius:40px;font-weight:800;font-size:17px;text-decoration:none;";
+    box.innerHTML =
+      '<div style="background:#123166;color:#fff;max-width:440px;width:100%;border-radius:22px;padding:30px 26px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)">' +
+      '<div style="font-size:40px;line-height:1;color:#F2B33D">&#10022;</div>' +
+      '<div style="font-size:24px;font-weight:800;margin:10px 0 8px">' + title + '</div>' +
+      '<div style="font-size:16px;line-height:1.5;opacity:.92;margin-bottom:18px">' + text + '</div>' +
+      (reason === "budget" ? "" : '<a target="_top" href="' + JOIN + '" style="' + btn + 'background:#F2B33D;color:#123166">Join Now</a>') +
+      '<a target="_top" href="' + LOGIN + '" style="' + btn + 'background:transparent;color:#fff;border:2px solid rgba(255,255,255,.6)">Member Log In</a>' +
+      '<div><button type="button" style="margin-top:10px;background:none;border:0;color:#cfd8ef;font-size:14px;cursor:pointer;text-decoration:underline">Keep looking around</button></div>' +
+      "</div>";
+    box.querySelector("button").onclick = function () { box.remove(); shown = false; };
+    (document.body || document.documentElement).appendChild(box);
+  }
+
+  // Tries left: a small note for visitors ("3 of 8 tries left"), plus a friendly heads-up on the last one.
+  var nudged = false;
+  function tries(left, total) {
+    if (!(left >= 0)) return;
+    var el = document.getElementById("lwTries");
+    if (!el) {
+      el = document.createElement("div"); el.id = "lwTries";
+      el.setAttribute("style", "position:fixed;left:12px;bottom:12px;z-index:2147483646;background:#123166;color:#fff;border:2px solid #F2B33D;border-radius:999px;padding:7px 12px 7px 14px;font:600 13px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.3);display:flex;gap:8px;align-items:center");
+      (document.body || document.documentElement).appendChild(el);
+    }
+    el.innerHTML = '<span>&#10022; ' + left + (total ? ' of ' + total : '') + ' tr' + (left === 1 ? 'y' : 'ies') + ' left</span><a target="_top" href="' + JOIN + '" style="color:#F2B33D;font-weight:800;text-decoration:none">Join</a><button type="button" aria-label="Hide" style="background:none;border:0;color:#cfd8ef;font-size:15px;cursor:pointer;padding:0 0 0 2px">&times;</button>';
+    el.querySelector("button").onclick = function () { el.remove(); };
+    if (left === 1 && !nudged) {
+      nudged = true;
+      var n = document.createElement("div");
+      n.setAttribute("style", "position:fixed;left:12px;bottom:58px;z-index:2147483646;max-width:300px;background:#fff;color:#123166;border-radius:14px;padding:12px 14px;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 10px 26px rgba(0,0,0,.3);border-top:4px solid #F2B33D");
+      n.innerHTML = '<b>One try left!</b><br>Members get every one of the 50+ experiences, with no limits. Start with a 7-day trial and cancel anytime.<div style="margin-top:8px"><a target="_top" href="' + JOIN + '" style="background:#F2B33D;color:#123166;font-weight:800;padding:7px 14px;border-radius:999px;text-decoration:none">See membership</a> <button type="button" style="background:none;border:0;color:#123166;text-decoration:underline;cursor:pointer;font-size:13px">Got it</button></div>';
+      n.querySelector("button").onclick = function () { n.remove(); };
+      (document.body || document.documentElement).appendChild(n);
+      setTimeout(function () { if (n.parentNode) n.remove(); }, 15000);
+    }
+  }
+
+  var of = window.fetch && window.fetch.bind(window);
+  if (!of) return;
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : (input && input.url) || String(input || "");
+    var u; try { u = new URL(url, location.href); } catch (e) { return of(input, init); }
+    if (u.origin !== location.origin || u.pathname.indexOf("/api/") !== 0) return of(input, init);
+    var act = Date.now() - lastAct < 30000;
+    return ready.then(function () {
+      var o = {}; if (init) for (var k in init) o[k] = init[k];
+      var hd = new Headers(o.headers || (typeof input !== "string" && input && input.headers) || undefined);
+      if (LW.pass) hd.set("x-lw-pass", LW.pass);
+      hd.set("x-lw-vid", LW.vid);
+      if (act) hd.set("x-lw-act", "1");
+      o.headers = hd;
+      return of(input, o);
+    }).then(function (r) {
+      if (r.status === 402) r.clone().json().then(function (j) { if (j && j.lwgate) show(j); }).catch(function () {});
+      try { var tl = r.headers.get("x-lw-left"); if (tl !== null && r.status !== 402) tries(parseInt(tl, 10), parseInt(r.headers.get("x-lw-total") || "0", 10)); } catch (e) {}
+      return r;
+    });
+  };
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Famous Person Museum | Learn...Wow!</title>
+<style>
+  :root{
+    --onyx:#1c1418; --onyx2:#2e2127; --velvet:#8e1b2e; --velvet2:#b3263d;
+    --gold:#d4a83a; --gold2:#f0d68a; --cream:#fbf6ee; --paper:#fffdf9;
+    --ink:#231b1f; --muted:#6a5f64; --line:#eadfce; --ok:#2f7a4f; --bad:#a33a3a;
+    --fs:17px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--cream);background-image:radial-gradient(circle at 20% 20%,rgba(212,168,58,.12) 0 2px,transparent 3px),radial-gradient(circle at 70% 60%,rgba(142,27,46,.07) 0 2px,transparent 3px);background-size:40px 40px;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:var(--fs);line-height:1.6}
+  h1,h2,h3,h4,.serif{font-family:Georgia,"Times New Roman",serif}
+  b{color:var(--velvet)}
+  button{font:inherit;cursor:pointer}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 14px 40px}
+  .hidden{display:none!important}
+
+  /* header */
+  header{background:linear-gradient(135deg,#1c1418,#3a1520 55%,#1c1418);color:#fff;text-align:center;padding:20px 14px 16px;border-bottom:4px solid var(--gold);position:relative;overflow:hidden}
+  header:before{content:"★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★ ★";position:absolute;left:0;right:0;top:4px;color:rgba(212,168,58,.18);font-size:13px;letter-spacing:14px;white-space:nowrap;overflow:hidden}
+  header *{position:relative}
+  header .pill{display:inline-block;background:var(--gold);color:var(--onyx);font-weight:800;font-size:12px;letter-spacing:.12em;padding:4px 12px;border-radius:999px}
+  header h1{margin:8px 0 2px;font-size:clamp(28px,5vw,44px)}
+  header p{margin:0;color:var(--gold2);font-size:15px}
+  .carpet{height:10px;background:repeating-linear-gradient(90deg,var(--velvet) 0 60px,var(--gold) 60px 64px)}
+
+  /* banner: Hall of Fame wall */
+  .wall{max-width:1100px;margin:14px auto 4px;padding:0 14px}
+  .wall h2{margin:0 0 8px;font-size:20px;color:var(--onyx);text-align:center}
+  .wallgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+  @media (max-width:820px){.wallgrid{grid-template-columns:repeat(4,1fr)}}
+  .frame{position:relative;aspect-ratio:3/4;border-radius:8px;overflow:hidden;border:3px solid var(--gold);background:linear-gradient(160deg,var(--onyx2),var(--velvet));padding:0;color:#fff;box-shadow:0 4px 10px rgba(28,20,24,.25)}
+  .frame:hover{transform:translateY(-2px)}
+  .frame img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+  .frame .ini{display:flex;align-items:center;justify-content:center;height:100%;font-family:Georgia,serif;font-size:30px;color:var(--gold2)}
+  .frame .cap{position:absolute;left:0;right:0;bottom:0;background:rgba(28,20,24,.85);font-size:12px;line-height:1.25;padding:4px 5px;text-align:center;font-weight:600}
+  .credit{font-size:11.5px;color:var(--muted);text-align:center;margin:6px 0 0}
+
+  /* controls */
+  .controls{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 2px 6px rgba(0,0,0,.05)}
+  .controls .inner{max-width:1100px;margin:0 auto;padding:8px 14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .cbtn{background:var(--velvet);color:#fff;border:0;border-radius:8px;padding:7px 12px;font-size:14px;font-weight:600}
+  .cbtn.alt{background:#fff;color:var(--velvet);border:1.5px solid var(--velvet)}
+  .cbtn.gold{background:var(--gold);color:var(--onyx)}
+  .cbtn:disabled{opacity:.4;cursor:default}
+  @media (max-width:640px){.cbtn{padding:6px 9px;font-size:13px}}
+  .tools2{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-left:auto}
+  .tools2 .grp{display:flex;align-items:center;gap:4px;background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:2px 6px;font-size:13px;color:var(--muted)}
+  .tools2 .grp button{background:none;border:0;color:var(--velvet);font-weight:800;padding:2px 6px;font-size:15px}
+  .tools2 input[type=range]{width:80px;accent-color:var(--velvet)}
+  .tools2 .slow.on{background:var(--velvet);color:#fff;border-radius:6px}
+  .tools2 select{font:inherit;font-size:13px;border:0;background:none;color:var(--ink)}
+
+  /* start */
+  .intro{text-align:center;margin:22px auto 6px;max-width:780px}
+  .intro h2{margin:0 0 6px;font-size:27px;color:var(--onyx)}
+  .startbar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 0}
+  .lookup{margin:18px auto 0;max-width:780px;background:var(--paper);border:2px solid var(--gold);border-radius:16px;padding:14px 16px}
+  .lookup strong{font-family:Georgia,serif;color:var(--velvet);font-size:19px}
+  .ex{font-size:13.5px;color:var(--muted);margin:3px 0 6px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .row input{flex:1;min-width:200px;font:inherit;padding:10px 12px;border:1.5px solid var(--velvet);border-radius:10px;background:#fff}
+  .group{margin-top:24px}
+  .group h3{margin:0 0 10px;color:var(--velvet);font-size:21px;border-bottom:2px solid var(--gold);padding-bottom:4px}
+  .wings{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:760px){.wings{grid-template-columns:repeat(2,1fr)}}
+  .wing{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:14px;text-align:left;display:flex;gap:12px;align-items:flex-start;color:var(--ink);transition:.15s}
+  .wing:hover{border-color:var(--gold);transform:translateY(-2px);box-shadow:0 6px 16px rgba(28,20,24,.12)}
+  .wing .ic{font-size:34px;line-height:1}
+  .wing strong{display:block;font-family:Georgia,serif;font-size:18px;color:var(--onyx)}
+  .wing small{color:var(--muted);font-size:13.5px;line-height:1.4;display:block;margin-top:2px}
+  @media (max-width:760px){.wing{flex-direction:column;gap:4px;padding:12px}}
+
+  /* wing hall */
+  .hallhead{display:flex;align-items:center;gap:12px;margin:20px 0 10px}
+  .hallhead .ic{font-size:44px}
+  .hallhead h2{margin:0;color:var(--onyx);font-size:28px}
+  .hallhead p{margin:0;color:var(--muted);font-size:15px}
+  .hall{background:var(--paper);border:2px solid var(--gold);border-radius:18px;overflow:hidden;margin-bottom:16px;box-shadow:0 8px 22px rgba(28,20,24,.10)}
+  .scene{position:relative;aspect-ratio:16/9;max-height:440px;width:100%;background:linear-gradient(135deg,var(--onyx2),var(--velvet));display:flex;align-items:center;justify-content:center;color:var(--gold2);text-align:center}
+  .scene img{width:100%;height:100%;object-fit:cover;display:block}
+  .scene .lbl{position:absolute;top:8px;left:8px;background:rgba(28,20,24,.8);color:#fff;font-size:11.5px;border-radius:6px;padding:2px 8px}
+  .welcome{padding:14px 16px 4px}
+  .people{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:6px 16px 16px}
+  @media (max-width:760px){.people{grid-template-columns:repeat(2,1fr)}}
+  .ptile{background:#fff;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;padding:0;text-align:left;color:var(--ink);display:flex;flex-direction:column}
+  .ptile:hover{border-color:var(--gold);box-shadow:0 6px 14px rgba(28,20,24,.15)}
+  .ptile .pic{aspect-ratio:1;background:linear-gradient(160deg,var(--onyx2),var(--velvet));position:relative}
+  .ptile .pic img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+  .ptile .pic .ini{display:flex;align-items:center;justify-content:center;height:100%;font-family:Georgia,serif;font-size:38px;color:var(--gold2)}
+  .ptile .txt{padding:8px 10px 10px;font-size:14px;line-height:1.4}
+  .ptile .txt strong{font-family:Georgia,serif;color:var(--onyx);display:block;font-size:16px}
+  .ptile .txt .yrs{color:var(--muted);font-size:12.5px}
+
+  /* exhibit */
+  .plaque{display:grid;grid-template-columns:220px 1fr;gap:18px;background:linear-gradient(135deg,#1c1418,#3a1520);color:#fff;border:3px solid var(--gold);border-radius:18px;padding:16px;margin:20px 0 14px;box-shadow:0 10px 26px rgba(28,20,24,.25)}
+  @media (max-width:640px){.plaque{grid-template-columns:1fr;text-align:center}}
+  .portrait{aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:3px solid var(--gold);background:linear-gradient(160deg,var(--onyx2),var(--velvet));max-width:220px;width:100%;margin:0 auto}
+  .portrait img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+  .portrait .ini{display:flex;align-items:center;justify-content:center;height:100%;font-family:Georgia,serif;font-size:56px;color:var(--gold2)}
+  .pcredit{font-size:11px;color:#d8c9b8;margin-top:4px;line-height:1.3;max-width:220px;margin-left:auto;margin-right:auto}
+  .pcredit a{color:#d8c9b8}
+  .plaque .ttl{color:var(--gold2);font-size:14px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+  .plaque h2{margin:2px 0 2px;font-size:clamp(28px,4.5vw,40px);color:#fff}
+  .plaque .yrs{color:#e9dccb;font-size:15px}
+  .plaque .known{margin:10px 0;font-size:17px}
+  .plaque .known b{color:var(--gold2)}
+  .stars{color:var(--gold);letter-spacing:4px;font-size:18px}
+  .tabrow{margin-bottom:10px}
+  .tabrow .rl{font-family:Georgia,serif;color:var(--velvet);font-weight:700;font-size:15px;margin:0 0 5px}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  @media (max-width:640px){.tabs{grid-template-columns:repeat(2,1fr)}}
+  .tab{background:#fff;border:1.5px solid var(--velvet);color:var(--velvet);border-radius:10px;padding:9px 8px;font-weight:700;font-size:14.5px}
+  .tab.on{background:var(--velvet);color:#fff}
+  .panel{background:var(--paper);border:1.5px solid var(--line);border-radius:16px;padding:18px 20px;margin-top:6px}
+  .panel h3{font-size:24px;color:var(--onyx);margin:0 0 4px}
+  .hook{color:var(--velvet);font-style:italic;margin:0 0 12px}
+  .listen{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+  .sbtn{background:#fff;border:1.5px solid var(--velvet);color:var(--velvet);border-radius:8px;padding:5px 10px;font-size:13.5px;font-weight:700;text-decoration:none;display:inline-block}
+  .gold-box{background:#fbf1d6;border:1.5px solid var(--gold);border-radius:12px;padding:10px 14px;margin-top:14px}
+  .rise{background:#fff;border-left:5px solid var(--gold);border-radius:8px;padding:10px 14px;margin:14px 0}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .chip{background:#fbf1d6;border:1.5px solid var(--gold);border-radius:999px;padding:4px 12px;font-size:14px;color:var(--onyx)}
+  button.chip:hover{background:var(--gold)}
+  .timeline{border-left:3px solid var(--gold);margin:14px 0 4px 6px;padding-left:14px}
+  .timeline div{margin:0 0 10px}
+  .timeline .y{font-weight:800;color:var(--velvet);margin-right:4px}
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media (max-width:700px){.grid2{grid-template-columns:1fr}}
+  .card{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+  .card h4{margin:0 0 4px;color:var(--onyx);font-size:18px}
+  .meta{font-size:13.5px;color:var(--muted)}
+  .num{display:inline-block;background:var(--gold);color:var(--onyx);border-radius:50%;width:26px;height:26px;line-height:26px;text-align:center;font-weight:800;font-size:14px;margin-right:6px}
+  .award{display:flex;gap:10px;align-items:flex-start}
+  .award .medal{font-size:26px;line-height:1}
+  .wow{background:#fff;border:2px solid var(--gold);border-radius:14px;padding:12px 14px;margin-bottom:10px;display:flex;gap:12px}
+  .wow .n{font-family:Georgia,serif;font-size:30px;color:var(--velvet);line-height:1;min-width:30px}
+  .wow strong{display:block;font-size:17px;color:var(--onyx)}
+
+  /* panel debate */
+  .bench{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+  .line{display:flex;gap:10px;align-items:flex-start;transition:.2s}
+  .line .av{flex:0 0 48px;height:48px;border-radius:50%;background:#fbf1d6;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:26px}
+  .line .bub{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:8px 12px;flex:1}
+  .line .who{font-size:12.5px;font-weight:800;color:var(--velvet)}
+  .line.right{flex-direction:row-reverse}
+  .line.right .bub{background:#fdf4f5}
+  .line.speaking .bub{border-color:var(--velvet);box-shadow:0 0 0 3px rgba(142,27,46,.15)}
+  .cast{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 10px}
+  @media (max-width:640px){.cast{grid-template-columns:repeat(2,1fr)}}
+  .cast div{background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px;text-align:center}
+  .cast span{font-size:24px;display:block}
+  .verdict{background:var(--onyx);color:#fff;border-radius:12px;padding:12px 16px;border-left:6px solid var(--gold);margin-top:12px}
+  .verdict b{color:var(--gold2)}
+
+  /* historian */
+  .chat{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+  .msg{padding:10px 14px;border-radius:12px;max-width:92%}
+  .msg.you{align-self:flex-end;background:var(--velvet);color:#fff}
+  .msg.cur{align-self:flex-start;background:#fff;border:1.5px solid var(--line)}
+  .msg.cur p{margin:0 0 8px}
+  .count{display:inline-block;background:var(--onyx);color:var(--gold2);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700}
+  textarea{width:100%;min-height:90px;font:inherit;padding:10px 12px;border:1.5px solid var(--velvet);border-radius:10px;resize:vertical;background:#fff}
+  .tbtns{display:flex;gap:6px;margin:6px 0 10px;flex-wrap:wrap}
+  .mini{background:#fff;border:1px solid var(--muted);color:var(--muted);border-radius:6px;padding:2px 10px;font-size:13px}
+  .mini.on{background:var(--velvet);color:#fff;border-color:var(--velvet)}
+  .erasebox{display:none;flex-wrap:wrap;gap:4px;padding:8px;border:1px dashed var(--velvet);border-radius:8px;margin-bottom:8px;background:#fff}
+  .erasebox span{background:#f6e3e6;border-radius:6px;padding:2px 8px;cursor:pointer;font-size:15px}
+  .erasebox span:hover{background:var(--velvet);color:#fff}
+  .mic.on{background:var(--velvet);color:#fff}
+
+  /* report */
+  .report h4{color:var(--velvet);font-size:20px;margin:18px 0 6px;border-bottom:1px solid var(--line);padding-bottom:3px}
+  .gloss{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  @media (max-width:640px){.gloss{grid-template-columns:1fr}}
+
+  /* waiting */
+  .wait{text-align:center;padding:30px 10px}
+  .hourglass{display:inline-block;font-size:48px;animation:flip 2.4s ease-in-out infinite}
+  @keyframes flip{0%,40%{transform:rotate(0)}50%,90%{transform:rotate(180deg)}100%{transform:rotate(360deg)}}
+  .wait p{color:var(--muted);margin:8px 0 0}
+  .wait .fact{max-width:560px;margin:12px auto 0;background:#fbf1d6;border:1px solid var(--gold);border-radius:10px;padding:8px 12px;font-size:15px}
+  .err{background:#f8e3e3;border:1.5px solid var(--bad);border-radius:10px;padding:10px 14px}
+  .note{font-size:13px;color:var(--muted);text-align:center;margin:22px auto 0;max-width:780px}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--onyx);color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1}
+  @media print{.controls,.wall,header,.carpet,.tabrow,.listen,.plaque .sbtn{display:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="pill">LEARN...WOW!</span>
+  <h1>The Famous Person Museum</h1>
+  <p>Why they're famous, what they're known for, and the stories you never heard</p>
+</header>
+<div class="carpet"></div>
+
+<div class="wall">
+  <h2>★ The Hall of Fame ★</h2>
+  <div class="wallgrid" id="wall"></div>
+  <p class="credit">Tap a portrait to open the exhibit. Real photos from Wikimedia Commons, freely licensed.</p>
+</div>
+
+<div class="controls">
+  <div class="inner">
+    <button class="cbtn" id="bStart">⟲ Back to Start</button>
+    <button class="cbtn alt" id="bClose">✕ Close</button>
+    <button class="cbtn alt" id="bRestart">↺ Restart</button>
+    <button class="cbtn alt" id="bPause">❚❚ Pause</button>
+    <button class="cbtn alt" id="bStop">■ Stop</button>
+    <div class="tools2">
+      <span class="grp" title="Text size">Text <button id="szDown" aria-label="Smaller text">A−</button><button id="szUp" aria-label="Bigger text">A+</button></span>
+      <span class="grp" title="Sound">🔊 <input type="range" id="vol" min="0" max="1" step="0.1" value="1" aria-label="Volume"><button class="slow" id="slow">Slower</button></span>
+      <span class="grp" title="Who reads the exhibit">Historian
+        <select id="narr" aria-label="Historian voice">
+          <option value="auto">Matches the person</option>
+          <option value="brady">👨🏻‍🏫 Brady</option>
+          <option value="harper">👩🏽‍🏫 Harper</option>
+        </select>
+      </span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- START -->
+  <section id="start">
+    <div class="intro">
+      <h2>Step inside the museum</h2>
+      <div>Walk through 12 wings of the world's most famous people. Every exhibit shows why they're famous, their big career moments, their greatest hits and honors, up to five surprising facts, and a lively Legacy Panel that argues about it all.</div>
+      <div class="startbar"><button class="cbtn gold" id="surprise">🎲 Surprise Me</button></div>
+    </div>
+    <div class="lookup">
+      <strong>🔎 Look up any famous person</strong>
+      <p class="ex">Examples: Lucille Ball, Babe Ruth, Aretha Franklin, Thomas Edison, Abraham Lincoln</p>
+      <div class="row"><input id="findInput" type="text" maxlength="80" aria-label="Famous person's name"><button class="cbtn" id="findGo">Open the Exhibit</button></div>
+      <div id="findOut"></div>
+    </div>
+    <div class="group">
+      <h3>Stage, Screen &amp; Song</h3>
+      <div class="wings" id="g1"></div>
+    </div>
+    <div class="group">
+      <h3>Champions &amp; Trailblazers</h3>
+      <div class="wings" id="g2"></div>
+    </div>
+  </section>
+
+  <!-- WING -->
+  <section id="wingScreen" class="hidden">
+    <div class="hallhead"><div class="ic" id="wIcon"></div><div><h2 id="wName"></h2><p id="wBlurb"></p></div></div>
+    <div class="hall" id="hall"></div>
+    <div class="lookup" style="margin-top:0">
+      <strong>✨ Other: add someone to this wing</strong>
+      <p class="ex" id="wingEx"></p>
+      <div class="row"><input id="wingInput" type="text" maxlength="80" aria-label="Another famous person"><button class="cbtn" id="wingGo">Open the Exhibit</button></div>
+      <div id="wingOut"></div>
+    </div>
+  </section>
+
+  <!-- EXHIBIT -->
+  <section id="exhibit" class="hidden">
+    <div class="plaque" id="plaque"></div>
+    <div class="tabrow"><p class="rl">Tour the Exhibit</p><div class="tabs" id="tabs1"></div></div>
+    <div class="tabrow"><p class="rl">Join the Conversation</p><div class="tabs" id="tabs2"></div></div>
+    <div class="panel" id="panel"></div>
+  </section>
+
+  <p class="note">The Famous Person Museum celebrates people for their achievements. It's a highlight tour, not a full biography. Photos are shown only when a freely licensed real photo is available, and the Legacy Panel voices are AI characters, not real people. AI can make mistakes, so double-check anything important.</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const WINGS = [
+    { g: 1, id: 'movies', icon: '🎬', name: 'Movie Stars', blurb: 'Legends of the silver screen, from silent films to today', ex: 'Jimmy Stewart, Audrey Hepburn, Denzel Washington, Meryl Streep' },
+    { g: 1, id: 'tv', icon: '📺', name: 'TV Legends', blurb: 'The stars and hosts who filled our living rooms', ex: 'Johnny Carson, Mary Tyler Moore, Oprah Winfrey, Fred Rogers' },
+    { g: 1, id: 'music', icon: '🎤', name: 'Music Legends', blurb: 'Singers, bands and songwriters in every style', ex: 'Frank Sinatra, Aretha Franklin, The Beatles, Johnny Cash' },
+    { g: 1, id: 'comedy', icon: '😂', name: 'Comedy Greats', blurb: 'The people who made the whole country laugh', ex: 'Lucille Ball, Charlie Chaplin, Carol Burnett, Bob Hope' },
+    { g: 1, id: 'stage', icon: '🎭', name: 'Broadway & Dance', blurb: 'Stars of the stage, musicals and the dance floor', ex: 'Fred Astaire, Gene Kelly, Julie Andrews, Gregory Hines' },
+    { g: 1, id: 'authors', icon: '📖', name: 'Authors & Storytellers', blurb: 'The writers whose stories we never forget', ex: 'Mark Twain, Maya Angelou, Dr. Seuss, Agatha Christie' },
+    { g: 2, id: 'sports', icon: '🏆', name: 'Sports Legends', blurb: 'The greatest athletes to ever play the game', ex: 'Babe Ruth, Serena Williams, Michael Jordan, Jackie Robinson' },
+    { g: 2, id: 'leaders', icon: '🏛️', name: 'Presidents & Leaders', blurb: 'Presidents, world leaders and civil rights pioneers', ex: 'Abraham Lincoln, Eleanor Roosevelt, Martin Luther King Jr.' },
+    { g: 2, id: 'science', icon: '💡', name: 'Inventors & Scientists', blurb: 'The minds behind the inventions that changed life', ex: 'Thomas Edison, Marie Curie, Albert Einstein, George Washington Carver' },
+    { g: 2, id: 'explorers', icon: '🚀', name: 'Explorers & Astronauts', blurb: 'The ones who went where no one had gone before', ex: 'Neil Armstrong, Amelia Earhart, Sally Ride, Jacques Cousteau' },
+    { g: 2, id: 'artists', icon: '🎨', name: 'Artists & Designers', blurb: 'Painters, photographers, architects and designers', ex: 'Norman Rockwell, Frida Kahlo, Frank Lloyd Wright, Coco Chanel' },
+    { g: 2, id: 'heroes', icon: '🦸', name: 'Heroes & Humanitarians', blurb: 'People honored for courage, kindness and service', ex: 'Harriet Tubman, Clara Barton, Mother Teresa, Jonas Salk' }
+  ];
+
+  // Hall of Fame wall: 8 portraits (photos load from Wikimedia Commons when freely licensed)
+  const WALL = [
+    { name: 'Abraham Lincoln', wiki: 'Abraham Lincoln' },
+    { name: 'Amelia Earhart', wiki: 'Amelia Earhart' },
+    { name: 'Babe Ruth', wiki: 'Babe Ruth' },
+    { name: 'Lucille Ball', wiki: 'Lucille Ball' },
+    { name: 'Louis Armstrong', wiki: 'Louis Armstrong' },
+    { name: 'Albert Einstein', wiki: 'Albert Einstein' },
+    { name: 'Marilyn Monroe', wiki: 'Marilyn Monroe' },
+    { name: 'Neil Armstrong', wiki: 'Neil Armstrong' }
+  ];
+
+  const TABS = [
+    { id: 'famous', label: "Why They're Famous", row: 1 },
+    { id: 'timeline', label: 'Career Timeline', row: 1 },
+    { id: 'hits', label: 'Greatest Hits & Honors', row: 1 },
+    { id: 'wow', label: 'Wow...Who Knew?', row: 1 },
+    { id: 'debate', label: 'The Legacy Panel', row: 2 },
+    { id: 'similar', label: 'If You Like...', row: 2 },
+    { id: 'ask', label: 'Ask the Historian', row: 2 },
+    { id: 'report', label: 'Exhibit Report', row: 2 }
+  ];
+
+  const PANEL = {
+    bill: { name: 'Bill', av: '👴🏿', role: 'The Old-Timer', side: 'left' },
+    megan: { name: 'Megan', av: '👩🏾', role: 'The Superfan', side: 'right' },
+    brian: { name: 'Brian', av: '🧔🏽', role: 'The Skeptic', side: 'left' },
+    emily: { name: 'Emily', av: '👩🏼', role: 'The New Generation', side: 'right' }
+  };
+
+  const WAIT_FACTS = [
+    'The first star on the Hollywood Walk of Fame was installed in 1960.',
+    'An EGOT means winning an Emmy, a Grammy, an Oscar and a Tony. Only a small group of people have done it.',
+    'The Baseball Hall of Fame opened in Cooperstown, New York, in 1939.',
+    'Many famous people were turned down early in their careers before their big break.',
+    'The Presidential Medal of Freedom is the highest honor a civilian can receive in the United States.',
+    'The Rock and Roll Hall of Fame welcomed its first class of inductees in 1986.'
+  ];
+
+  const $ = id => document.getElementById(id);
+  const state = { wing: null, person: null, tab: null, cache: {}, chat: [], asked: 0, audio: { queue: [], el: null, paused: false, items: [], onLine: null } };
+
+  // ---------- helpers ----------
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const rich = s => esc(s).replace(/&lt;b&gt;/g, '<b>').replace(/&lt;\/b&gt;/g, '</b>');
+  const plain = s => String(s || '').replace(/<[^>]+>/g, '');
+  const arr = a => Array.isArray(a) ? a : [];
+  const initials = n => String(n || '?').split(/\s+/).filter(w => /^[A-Za-z]/.test(w)).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '★';
+  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 1900); }
+  async function copy(text, msg) {
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+    toast(msg || 'Copied');
+  }
+  function waiting(msg) {
+    const fact = WAIT_FACTS[Math.floor(Math.random() * WAIT_FACTS.length)];
+    return `<div class="wait"><div class="hourglass">⏳</div><p>${esc(msg || 'The Curator is setting up this room...')}</p><div class="fact"><b>Did you know?</b> ${esc(fact)}</div><p style="font-size:13px">The first visit to a room can take up to a minute. After that it opens right away.</p></div>`;
+  }
+  async function api(body) {
+    const r = await fetch('/api/museum', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    let d = {};
+    try { d = await r.json(); } catch (e) {}
+    if (r.status === 402) throw new Error('Join Learn...Wow! to keep exploring the museum.');
+    if (!r.ok) throw new Error(d.error || 'Something went wrong. Please try again.');
+    return d;
+  }
+  const personBody = extra => Object.assign({ person: state.person.name, known: state.person.knownfor || '' }, extra);
+  const scrollTo = id => {
+    window.scrollTo({ top: $(id).offsetTop - document.querySelector('.controls').offsetHeight - 6, behavior: 'smooth' });
+    if (window.parent !== window) try { window.parent.postMessage({ lwToolScroll: 1 }, '*'); } catch (e) {}
+  };
+
+  // ---------- portraits: 3 lookups at a time ----------
+  const pq = { list: [], busy: 0, seen: {} };
+  function portrait(wiki) {
+    if (pq.seen[wiki]) return pq.seen[wiki];
+    pq.seen[wiki] = new Promise(done => { pq.list.push({ wiki, done }); pump(); });
+    return pq.seen[wiki];
+  }
+  function pump() {
+    while (pq.busy < 3 && pq.list.length) {
+      const job = pq.list.shift(); pq.busy++;
+      fetch('/api/portrait?wiki=' + encodeURIComponent(job.wiki)).then(r => r.json()).catch(() => ({ found: false }))
+        .then(p => { pq.busy--; job.done(p || { found: false }); pump(); });
+    }
+  }
+  function fillPic(el, wiki, name) {
+    if (!wiki) return;
+    portrait(wiki).then(p => {
+      if (!p || !p.found || !el.isConnected) return;
+      const im = new Image(); im.alt = name; im.loading = 'lazy';
+      im.onload = () => { el.innerHTML = ''; el.appendChild(im); el.title = `${name}. Photo: ${p.artist}, ${p.license}, via Wikimedia Commons`; };
+      im.src = p.src;
+    });
+  }
+  // See the Real One: Google Images for this person, in a small window so this page stays open
+  function realOne(name) {
+    const url = 'https://www.google.com/search?udm=2&safe=active&q=' + encodeURIComponent(name);
+    const w = 900, h = 650, left = Math.max(0, screen.availWidth - w - 40);
+    const win = window.open(url, '_blank', 'popup=yes,noopener,noreferrer,resizable=yes,scrollbars=yes,width=' + w + ',height=' + h + ',left=' + left + ',top=80');
+    if (!win) window.open(url, '_blank');
+  }
+
+  // ---------- Hall of Fame wall ----------
+  function buildWall() {
+    $('wall').innerHTML = WALL.map((p, i) => `<button class="frame" data-i="${i}" aria-label="${esc(p.name)}"><div class="ini">${initials(p.name)}</div><span class="cap">${esc(p.name)}</span></button>`).join('');
+    document.querySelectorAll('.frame').forEach(b => {
+      const p = WALL[+b.dataset.i];
+      b.onclick = () => findPerson(p.name, null);
+      portrait(p.wiki).then(x => { if (x && x.found) { b.innerHTML = `<img src="${esc(x.src)}" alt="${esc(p.name)}"><span class="cap">${esc(p.name)}</span>`; b.title = `${p.name}. Photo: ${x.artist}, ${x.license}, via Wikimedia Commons`; } });
+    });
+  }
+
+  // ---------- start ----------
+  function buildStart() {
+    const card = w => `<button class="wing" data-id="${w.id}"><span class="ic">${w.icon}</span><span><strong>${esc(w.name)}</strong><small>${esc(w.blurb)}</small></span></button>`;
+    $('g1').innerHTML = WINGS.filter(w => w.g === 1).map(card).join('');
+    $('g2').innerHTML = WINGS.filter(w => w.g === 2).map(card).join('');
+    document.querySelectorAll('.wing').forEach(b => b.onclick = () => openWing(WINGS.find(w => w.id === b.dataset.id)));
+    $('findGo').onclick = () => { const v = $('findInput').value.trim(); if (!v) return toast('Type a name first'); findPerson(v, 'findOut'); };
+    $('findInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('findGo').click(); });
+    $('wingGo').onclick = () => { const v = $('wingInput').value.trim(); if (!v) return toast('Type a name first'); findPerson(v, 'wingOut'); };
+    $('wingInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('wingGo').click(); });
+    $('surprise').onclick = () => openWing(WINGS[Math.floor(Math.random() * WINGS.length)]);
+  }
+  function show(id) {
+    ['start', 'wingScreen', 'exhibit'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+  }
+  function goStart() {
+    stopAudio(); stopMic();
+    state.wing = null; state.person = null; state.tab = null;
+    show('start'); window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ---------- wing hall ----------
+  async function openWing(w) {
+    stopAudio(); stopMic();
+    state.wing = w; state.person = null;
+    $('wIcon').textContent = w.icon; $('wName').textContent = w.name; $('wBlurb').textContent = w.blurb;
+    $('wingEx').textContent = 'Examples: ' + w.ex; $('wingInput').value = ''; $('wingOut').innerHTML = '';
+    show('wingScreen'); scrollTo('wingScreen');
+    const box = $('hall');
+    box.innerHTML = `<div class="scene"><div><div class="hourglass">⏳</div><div>Opening the doors to the ${esc(w.name)} wing...</div></div></div>` + waiting('The Curator is hanging the portraits...');
+    try {
+      const d = state.cache['hall:' + w.id] || await api({ mode: 'hall', wing: w.id });
+      if (state.wing !== w) return;
+      state.cache['hall:' + w.id] = d;
+      box.innerHTML = `<div class="scene" id="scene"><div><div class="hourglass">⏳</div><div>Painting the hall...</div></div></div>
+        <div class="welcome">${rich(d.welcome)}<div class="listen" style="margin:8px 0 0"><button class="cbtn" id="hearWing">🔊 Hear the Welcome</button></div></div>
+        <div class="people">${arr(d.people).slice(0, 8).map((p, i) => `<button class="ptile" data-i="${i}"><div class="pic"><div class="ini">${initials(p.name)}</div></div><div class="txt"><strong>${esc(p.name)}</strong><span class="yrs">${esc(p.years || '')}</span><div>${esc(p.knownfor || '')}</div></div></button>`).join('')}</div>`;
+      $('hearWing').onclick = () => speak([{ text: plain(d.welcome), voice: 'harper' }]);
+      box.querySelectorAll('.ptile').forEach(b => {
+        const p = d.people[+b.dataset.i];
+        b.onclick = () => findPerson(p.name, null, p);
+        fillPic(b.querySelector('.pic'), p.wiki, p.name);
+      });
+      drawScene(d.scene, w);
+    } catch (e) {
+      box.innerHTML = `<div class="welcome"><div class="err">${esc(e.message)}</div><div class="listen" style="margin-top:8px"><button class="cbtn" id="retryWing">Try Again</button></div></div>`;
+      $('retryWing').onclick = () => openWing(w);
+    }
+  }
+  async function drawScene(prompt, w) {
+    if (!prompt || !$('scene')) return;
+    state.scenes = state.scenes || {};
+    const done = src => { if (state.wing === w && $('scene')) $('scene').innerHTML = `<img src="${src}" alt="Illustration of the ${esc(w.name)} wing"><span class="lbl">Illustration</span>`; };
+    if (state.scenes[w.id]) return done(state.scenes[w.id]);
+    try {
+      const r = await fetch('/api/images', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt, key: 'wing-' + w.id }) });
+      const p = await r.json();
+      if (!r.ok || !p.src) throw new Error();
+      state.scenes[w.id] = p.src; done(p.src);
+      if (!p.saved && p.src.startsWith('data:image/png')) shrinkAndSave(p.src, 'wing-' + w.id);
+    } catch (e) { if (state.wing === w && $('scene')) $('scene').innerHTML = `<div style="font-size:80px">${w.icon}</div>`; }
+  }
+  function shrinkAndSave(src, key) {
+    const im = new Image();
+    im.onload = () => {
+      const wd = Math.min(1280, im.width), h = Math.round(im.height * wd / im.width);
+      const c = document.createElement('canvas'); c.width = wd; c.height = h;
+      c.getContext('2d').drawImage(im, 0, 0, wd, h);
+      fetch('/api/images', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mode: 'save', key, src: c.toDataURL('image/jpeg', 0.8) }) }).catch(() => {});
+    };
+    im.src = src;
+  }
+
+  // ---------- find a person (any name, checked first) ----------
+  async function findPerson(name, outId, hint) {
+    const out = outId ? $(outId) : null;
+    if (out) out.innerHTML = '<p class="ex">⏳ Finding the exhibit...</p>'; else toast('Opening the exhibit...');
+    try {
+      const d = state.cache['chk:' + name.toLowerCase()] || await api({ mode: 'check', name });
+      if (d.unknown) { if (out) out.innerHTML = `<div class="err" style="margin-top:8px">${esc(d.message)}</div>`; else toast(plain(d.message)); return; }
+      if (d.choices) {
+        const html = `<div class="gold-box"><b>Which one did you mean?</b><div class="chips">${arr(d.choices).map(c => `<button class="chip" data-n="${esc(c.name)}">${esc(c.name)}: ${esc(c.knownfor)}</button>`).join('')}</div></div>`;
+        if (out) { out.innerHTML = html; out.querySelectorAll('.chip').forEach(c => c.onclick = () => findPerson(c.dataset.n, outId)); }
+        else toast('Type the full name to pick the right person');
+        return;
+      }
+      state.cache['chk:' + name.toLowerCase()] = d;
+      if (out) out.innerHTML = '';
+      if (hint && hint.wiki && !d.wiki) d.wiki = hint.wiki;
+      openExhibit(d);
+    } catch (e) { if (out) out.innerHTML = `<div class="err" style="margin-top:8px">${esc(e.message)}</div>`; else toast(e.message); }
+  }
+
+  // ---------- exhibit ----------
+  function histVoice() {
+    const v = $('narr').value;
+    if (v !== 'auto') return v;
+    return state.person && /female/i.test(state.person.voice || '') ? 'harper' : 'brady';
+  }
+  const histName = () => histVoice() === 'harper' ? 'Harper' : 'Brady';
+
+  function openExhibit(p) {
+    stopAudio(); stopMic();
+    state.person = p; state.chat = []; state.asked = 0;
+    const wing = WINGS.find(w => w.id === p.wing);
+    $('plaque').innerHTML = `<div><div class="portrait" id="pPic"><div class="ini">${initials(p.name)}</div></div><div class="pcredit" id="pCredit"></div></div>
+      <div><div class="ttl">${esc(p.title || (wing ? wing.name : 'Famous Person'))}</div><h2>${esc(p.name)}</h2><div class="yrs">${esc(p.years || '')}</div>
+      <div class="stars">★★★★★</div><div class="known">Known for <b>${esc(p.knownfor || '')}</b></div>
+      <div class="listen"><button class="cbtn gold" id="seeReal">📷 See the Real One</button>${wing ? `<button class="sbtn" id="toWing" style="background:transparent;color:#fff;border-color:#fff">${wing.icon} Visit the ${esc(wing.name)} Wing</button>` : ''}</div></div>`;
+    $('seeReal').onclick = () => realOne(p.name);
+    if ($('toWing')) $('toWing').onclick = () => openWing(wing);
+    portrait(p.wiki || p.name).then(x => {
+      if (!x || !x.found || state.person !== p) return;
+      $('pPic').innerHTML = `<img src="${esc(x.src)}" alt="${esc(p.name)}">`;
+      $('pCredit').innerHTML = `Real photo: ${esc(x.artist)}, <a href="${esc(x.page)}" target="_blank" rel="noopener">${esc(x.license)}</a>, via Wikimedia Commons`;
+    });
+    const tabBtn = t => `<button class="tab" data-tab="${t.id}">${esc(t.label)}</button>`;
+    $('tabs1').innerHTML = TABS.filter(t => t.row === 1).map(tabBtn).join('');
+    $('tabs2').innerHTML = TABS.filter(t => t.row === 2).map(tabBtn).join('');
+    document.querySelectorAll('.tab').forEach(b => b.onclick = () => openTab(b.dataset.tab));
+    show('exhibit'); scrollTo('exhibit');
+    openTab('famous');
+  }
+
+  function openTab(id) {
+    stopAudio(); stopMic();
+    state.tab = id;
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+    if (id === 'ask') return renderAsk();
+    if (id === 'report') return renderReportStart();
+    loadSection(id);
+  }
+
+  async function loadSection(id) {
+    const panel = $('panel'); const p = state.person;
+    const ck = p.name + ':' + id;
+    if (state.cache[ck]) return renderSection(id, state.cache[ck]);
+    panel.innerHTML = waiting(id === 'debate' ? 'The Legacy Panel is taking their seats...' : id === 'wow' ? 'The Curator is double-checking the surprising facts...' : '');
+    try {
+      const d = await api(personBody({ mode: 'section', section: id }));
+      if (state.tab !== id || state.person !== p) return;
+      if (d.unknown) { panel.innerHTML = `<div class="err">${esc(d.message)}</div>`; return; }
+      state.cache[ck] = d;
+      renderSection(id, d);
+    } catch (e) {
+      panel.innerHTML = `<div class="err">${esc(e.message)}</div><div class="listen" style="margin-top:8px"><button class="cbtn" id="retry">Try Again</button></div>`;
+      $('retry').onclick = () => loadSection(id);
+    }
+  }
+
+  const listenBar = (label) => `<div class="listen"><button class="cbtn" id="bListen">🔊 ${label || 'Listen'}</button><button class="sbtn" id="bNext">Next Room ›</button></div>`;
+  function wireListen(items) {
+    const l = $('bListen'); if (l) l.onclick = () => speak(items);
+    const n = $('bNext'); if (n) n.onclick = () => { const order = TABS.map(t => t.id); openTab(order[(order.indexOf(state.tab) + 1) % order.length]); };
+  }
+  function personTiles(list, cls) {
+    return `<div class="people" style="padding:6px 0 0">${arr(list).slice(0, 8).map((x, i) => `<button class="ptile ${cls || ''}" data-i="${i}"><div class="pic"><div class="ini">${initials(x.name)}</div></div><div class="txt"><strong>${esc(x.name)}</strong>${x.years ? `<span class="yrs">${esc(x.years)}</span>` : ''}<div>${rich(x.why || '')}</div></div></button>`).join('')}</div>`;
+  }
+  function wireTiles(list) {
+    document.querySelectorAll('#panel .ptile').forEach(b => {
+      const x = list[+b.dataset.i];
+      b.onclick = () => findPerson(x.name, null, x);
+      fillPic(b.querySelector('.pic'), x.wiki || x.name, x.name);
+    });
+  }
+
+  function renderSection(id, d) {
+    const panel = $('panel'); const v = histVoice(); const p = state.person;
+    let html = `<h3>${esc(d.title || '')}</h3>`;
+    let speech = plain(d.title || '') + '. ';
+
+    if (id === 'famous') {
+      if (d.plaque) { html += `<p class="hook">${rich(d.plaque)}</p>`; speech += plain(d.plaque) + ' '; }
+      html += listenBar();
+      html += arr(d.paragraphs).map(x => `<p>${rich(x)}</p>`).join('');
+      speech += arr(d.paragraphs).map(plain).join(' ');
+      if (arr(d.knownfor).length) html += `<h4 class="serif" style="color:var(--velvet);margin:14px 0 4px">Best known for</h4><div class="chips">${arr(d.knownfor).map(k => `<span class="chip">★ ${rich(k)}</span>`).join('')}</div>`;
+      if (d.rise) { html += `<div class="rise"><b>🌱 How They Got There.</b> ${rich(d.rise)}</div>`; speech += ' How they got there. ' + plain(d.rise); }
+      if (d.signature) html += `<div class="gold-box"><b>Signature:</b> ${rich(d.signature)}</div>`;
+    }
+    if (id === 'timeline') {
+      if (d.intro) html += `<p class="hook">${rich(d.intro)}</p>`;
+      html += listenBar();
+      html += `<div class="timeline">${arr(d.events).map(t => `<div><span class="y">${esc(t.year)}</span> ${rich(t.event)}</div>`).join('')}</div>`;
+      if (d.peak) html += `<div class="gold-box"><b>At their peak:</b> ${rich(d.peak)}</div>`;
+      speech += plain(d.intro) + ' ' + arr(d.events).map(t => plain(t.year) + '. ' + plain(t.event)).join(' ') + ' ' + plain(d.peak);
+    }
+    if (id === 'hits') {
+      if (d.intro) html += `<p class="hook">${rich(d.intro)}</p>`;
+      html += listenBar();
+      html += `<div class="grid2">${arr(d.hits).map((h, i) => `<div class="card"><span class="num">${i + 1}</span><b style="color:var(--onyx);font-family:Georgia,serif;font-size:17px">${esc(h.name)}</b> <span class="meta">${esc(h.year || '')}</span><div style="margin-top:4px">${rich(h.why)}</div></div>`).join('')}</div>`;
+      if (arr(d.awards).length) html += `<h4 class="serif" style="color:var(--velvet);margin:18px 0 8px">🏅 Awards &amp; Honors</h4><div class="grid2">${arr(d.awards).map(a => `<div class="card award"><span class="medal">🏅</span><div><b style="color:var(--onyx)">${esc(a.award)}</b> <span class="meta">${esc(a.year || '')}</span><div>${rich(a.detail || '')}</div></div></div>`).join('')}</div>`;
+      if (arr(d.firsts).length) html += `<div class="gold-box"><b>Records &amp; Firsts</b><ul style="margin:4px 0 0">${arr(d.firsts).map(f => `<li>${rich(f)}</li>`).join('')}</ul></div>`;
+      speech += plain(d.intro) + ' ' + arr(d.hits).map((h, i) => `Number ${i + 1}. ${plain(h.name)}, ${plain(h.year)}. ${plain(h.why)}`).join(' ') + (arr(d.awards).length ? ' Awards and honors. ' + arr(d.awards).map(a => plain(a.award) + ', ' + plain(a.year) + '.').join(' ') : '');
+    }
+    if (id === 'wow') {
+      html += `<p class="hook">Up to five surprising facts most people never knew.</p>` + listenBar();
+      html += arr(d.facts).slice(0, 5).map((f, i) => `<div class="wow"><div class="n">${i + 1}</div><div><strong>${rich(f.fact)}</strong>${rich(f.detail || '')}</div></div>`).join('');
+      if (d.note) html += `<p class="meta">${rich(d.note)}</p>`;
+      speech += arr(d.facts).slice(0, 5).map((f, i) => `Number ${i + 1}. ${plain(f.fact)} ${plain(f.detail)}`).join(' ');
+    }
+    if (id === 'debate') {
+      html += `<p class="hook">${rich(d.intro || 'Four museum regulars sit down on the bench to talk legacy.')}</p>`;
+      html += `<div class="cast">${Object.values(PANEL).map(c => `<div><span>${c.av}</span><b>${c.name}</b><br>${c.role}</div>`).join('')}</div>`;
+      html += listenBar('Play the Panel');
+      html += `<div class="bench">${arr(d.lines).map((l, i) => { const c = PANEL[l.who] || PANEL.bill; return `<div class="line ${c.side}" id="ln${i}"><div class="av">${c.av}</div><div class="bub"><div class="who">${c.name}, ${c.role}</div>${rich(l.text)}</div></div>`; }).join('')}</div>`;
+      if (d.verdict) html += `<div class="verdict"><b>The panel agrees:</b> ${rich(d.verdict)}</div>`;
+      if (arr(d.also).length) html += `<div class="gold-box"><b>The panel says check out:</b><div class="chips">${arr(d.also).map((a, i) => `<button class="chip" data-a="${i}">★ ${esc(a.name)}</button>`).join('')}</div></div>`;
+      panel.innerHTML = html;
+      const items = arr(d.lines).map((l, i) => ({ text: plain(l.text), voice: PANEL[l.who] ? l.who : 'bill', line: i }));
+      if (d.verdict) items.push({ text: 'The panel agrees. ' + plain(d.verdict), voice: v });
+      wireListen(items);
+      panel.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = d.also[+b.dataset.a]; findPerson(a.name, null, a); });
+      return;
+    }
+    if (id === 'similar') {
+      if (d.intro) html += `<p class="hook">${rich(d.intro)}</p>`;
+      html += listenBar() + personTiles(d.people);
+      panel.innerHTML = html;
+      wireListen([{ text: speech + plain(d.intro) + ' ' + arr(d.people).map(x => plain(x.name) + '. ' + plain(x.why)).join(' '), voice: v }]);
+      wireTiles(arr(d.people));
+      return;
+    }
+    panel.innerHTML = html;
+    wireListen([{ text: speech, voice: v }]);
+  }
+
+  // ---------- Ask the Historian (up to 3 questions) ----------
+  function textBox(id, label, example) {
+    return `<label for="${id}" style="font-weight:700;color:var(--onyx)">${label}</label><p class="ex" style="margin:0 0 6px">${example}</p>
+      <div class="erasebox" id="${id}Erase"></div>
+      <textarea id="${id}"></textarea>
+      <div class="tbtns"><button class="mini" id="${id}EraseBtn">Erase (tap a word)</button><button class="mini" id="${id}Clear">Clear</button></div>`;
+  }
+  function wireTextBox(id) {
+    const ta = $(id), box = $(id + 'Erase'), btn = $(id + 'EraseBtn');
+    const draw = () => {
+      const words = ta.value.split(/\s+/).filter(Boolean);
+      box.innerHTML = words.length ? words.map((w, i) => `<span data-i="${i}">${esc(w)}</span>`).join('') : '<em style="color:var(--muted);font-size:14px">Nothing to erase</em>';
+      box.querySelectorAll('span').forEach(sp => sp.onclick = () => { const ws = ta.value.split(/\s+/).filter(Boolean); ws.splice(+sp.dataset.i, 1); ta.value = ws.join(' '); draw(); });
+    };
+    btn.onclick = () => { const on = box.style.display === 'flex'; box.style.display = on ? 'none' : 'flex'; btn.classList.toggle('on', !on); if (!on) draw(); };
+    $(id + 'Clear').onclick = () => { ta.value = ''; if (box.style.display === 'flex') draw(); };
+    ta.addEventListener('input', () => { if (box.style.display === 'flex') draw(); });
+  }
+  function renderAsk() {
+    const p = state.person, left = 3 - state.asked;
+    $('panel').innerHTML = `<h3>Ask the Historian</h3>
+      <p class="hook">You're the reporter writing a short biography of ${esc(p.name)}. Ask the museum Historian, ${histName()}, up to three questions to clear anything up.</p>
+      <span class="count" id="askCount">${left > 0 ? `Question ${state.asked + 1} of 3` : 'All 3 questions asked'}</span>
+      <div class="chat" id="chat"></div>
+      <div id="askArea" class="${left > 0 ? '' : 'hidden'}">
+        ${textBox('askBox', 'Your question', 'Example: How did they get their big break?')}
+        <div class="listen"><button class="cbtn" id="askSend">Ask</button><button class="sbtn mic" id="askMic">🎤 Talk</button><button class="sbtn" id="askListen">🔊 Hear the Last Answer</button></div>
+        <p class="ex">The mic stays on through pauses until you press Ask.</p>
+      </div>
+      <div id="askDone" class="${left > 0 ? 'hidden' : ''}"><div class="gold-box">That's your three questions. Great reporting! Press <b>↺ Restart</b> to start a fresh interview, or try the <b>Exhibit Report</b>.<div class="listen" style="margin:8px 0 0"><button class="sbtn" id="askListen2">🔊 Hear the Last Answer</button></div></div></div>`;
+    if (left > 0) { wireTextBox('askBox'); $('askSend').onclick = sendAsk; $('askMic').onclick = () => toggleMic('askBox', 'askMic'); $('askListen').onclick = hearLast; }
+    $('askListen2').onclick = hearLast;
+    drawChat();
+  }
+  function hearLast() { const last = [...state.chat].reverse().find(m => m.role === 'cur'); if (last) speak([{ text: last.text, voice: histVoice() }]); else toast('Ask a question first'); }
+  function drawChat() {
+    const c = $('chat'); if (!c) return;
+    c.innerHTML = state.chat.map(m => m.role === 'user' ? `<div class="msg you">${esc(m.text)}</div>`
+      : `<div class="msg cur"><div class="meta" style="font-weight:800;color:var(--velvet)">${histName()}, Museum Historian</div>${m.html}${m.more && m.more.length && state.asked < 3 ? `<div class="chips">${m.more.map(q => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : ''}</div>`).join('');
+    c.querySelectorAll('.chip').forEach(ch => ch.onclick = () => { if ($('askBox')) { $('askBox').value = ch.dataset.q; sendAsk(); } });
+  }
+  async function sendAsk() {
+    stopMic();
+    const ta = $('askBox'); const q = ta.value.trim();
+    if (!q) { toast('Type or say a question first'); return; }
+    if (state.asked >= 3) return;
+    const p = state.person;
+    state.chat.push({ role: 'user', text: q }); ta.value = ''; drawChat();
+    const w = document.createElement('div'); w.className = 'msg cur'; w.innerHTML = `<span class="hourglass" style="font-size:22px">⏳</span> ${histName()} is checking the archives...`; $('chat').appendChild(w);
+    $('askSend').disabled = true;
+    try {
+      const d = await api(personBody({ mode: 'ask', question: q, count: state.asked, history: state.chat.slice(0, -1).map(m => ({ role: m.role === 'user' ? 'user' : 'cur', text: m.text })) }));
+      if (state.person !== p) return;
+      if (d.unknown || d.done) state.chat.push({ role: 'cur', text: d.message, html: `<p>${esc(d.message)}</p>` });
+      else if (d.clarify) state.chat.push({ role: 'cur', text: d.clarify, html: `<p><b>Quick question:</b> ${rich(d.clarify)}</p>` }); // a clarifying question doesn't use up one of the three
+      else {
+        state.asked++;
+        const paras = arr(d.answer);
+        state.chat.push({ role: 'cur', text: paras.map(plain).join(' '), html: paras.map(x => `<p>${rich(x)}</p>`).join(''), more: arr(d.more).slice(0, 2) });
+        speak([{ text: paras.map(plain).join(' '), voice: histVoice() }]);
+      }
+    } catch (e) { state.chat.push({ role: 'cur', text: e.message, html: `<p class="err">${esc(e.message)}</p>` }); }
+    if (state.tab === 'ask') { const keep = state.chat; renderAsk(); state.chat = keep; drawChat(); }
+  }
+
+  // ---------- Mic (stays on until Ask) ----------
+  const mic = { rec: null, on: false, base: '', btn: '' };
+  function toggleMic(ta, btn) { mic.on ? stopMic() : startMic(ta, btn); }
+  function startMic(taId, btnId) {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { toast('Talking works in Chrome, Edge and Safari'); return; }
+    mic.btn = btnId;
+    const ta = $(taId); mic.base = ta.value ? ta.value.trim() + ' ' : '';
+    mic.rec = new SR(); mic.rec.lang = 'en-US'; mic.rec.continuous = true; mic.rec.interimResults = true;
+    mic.rec.onresult = e => {
+      let fin = '', interim = '';
+      for (let i = 0; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) fin += t + ' '; else interim += t; }
+      ta.value = (mic.base + fin + interim).replace(/\s+/g, ' ').trimStart();
+    };
+    mic.rec.onend = () => { if (mic.on) { mic.base = ta.value ? ta.value.trim() + ' ' : ''; try { mic.rec.start(); } catch (e) {} } };
+    mic.rec.onerror = ev => { if (ev.error === 'not-allowed') { toast('Please allow the microphone'); stopMic(); } };
+    mic.on = true; try { mic.rec.start(); } catch (e) {}
+    const b = $(btnId); if (b) { b.classList.add('on'); b.textContent = '🎤 Listening... (press Ask when done)'; }
+  }
+  function stopMic() {
+    mic.on = false;
+    if (mic.rec) { try { mic.rec.stop(); } catch (e) {} mic.rec = null; }
+    const b = mic.btn && $(mic.btn); if (b) { b.classList.remove('on'); b.textContent = '🎤 Talk'; }
+  }
+
+  // ---------- Exhibit Report ----------
+  function renderReportStart() {
+    $('panel').innerHTML = `<h3>Exhibit Report</h3><p class="hook">A keepsake report on ${esc(state.person.name)} you can read, listen to, print, or hand to another AI.</p>
+      <div class="listen"><button class="cbtn" id="rep1">Write My Report</button><button class="cbtn alt" id="rep2">Double-Length Report</button></div>`;
+    $('rep1').onclick = () => loadReport(false);
+    $('rep2').onclick = () => loadReport(true);
+  }
+  async function loadReport(double) {
+    const panel = $('panel'); const p = state.person;
+    panel.innerHTML = waiting(double ? 'Writing your double-length report. This one takes a little longer...' : 'Writing your report...');
+    try {
+      const d = state.cache[p.name + ':rep:' + double] || await api(personBody({ mode: 'report', double }));
+      if (state.tab !== 'report' || state.person !== p) return;
+      if (d.unknown) { panel.innerHTML = `<div class="err">${esc(d.message)}</div>`; return; }
+      state.cache[p.name + ':rep:' + double] = d;
+      const textOut = [d.title, d.summary].concat(arr(d.sections).map(s => '\n' + s.heading + '\n' + arr(s.paragraphs).map(plain).join('\n\n')))
+        .concat(arr(d.facts).length ? ['\nWow...Who Knew?', ...arr(d.facts).map((f, i) => (i + 1) + '. ' + plain(f))] : [])
+        .concat(['\nGlossary', ...arr(d.glossary).map(g => plain(g.term) + ': ' + plain(g.meaning))]).join('\n');
+      panel.innerHTML = `<div class="report"><h3>${esc(d.title)}</h3><p class="hook">${rich(d.summary)}</p>
+        <div class="listen"><button class="cbtn" id="bListen">🔊 Listen</button><button class="sbtn" id="rCopy">Copy Report</button><button class="sbtn" id="rAI">Copy for Another AI</button><button class="sbtn" id="rPrint">Print</button>${double ? '' : '<button class="sbtn" id="rDouble">Make It Double-Length</button>'}</div>
+        ${arr(d.sections).map(s => `<h4>${esc(s.heading)}</h4>${arr(s.paragraphs).map(x => `<p>${rich(x)}</p>`).join('')}`).join('')}
+        ${arr(d.facts).length ? `<h4>Wow...Who Knew?</h4><ol>${arr(d.facts).map(f => `<li>${rich(f)}</li>`).join('')}</ol>` : ''}
+        <h4>Glossary</h4><div class="gloss">${arr(d.glossary).map(g => `<div class="card"><b>${esc(g.term)}</b>: ${rich(g.meaning)}</div>`).join('')}</div>
+        <div class="gold-box"><b>Still have questions?</b> Ask the museum Historian up to three questions.<div class="listen" style="margin:8px 0 0"><button class="cbtn" id="rAsk">Ask the Historian</button></div></div>
+        <div class="gold-box" style="background:#fff"><b>Want another look?</b> Copy this report into ChatGPT, Gemini or another AI for a second perspective.<div class="listen" style="margin:8px 0 0"><button class="cbtn" id="rAI2">Copy for Another AI</button></div></div></div>`;
+      const aiText = `Here is a report about ${p.name} from The Famous Person Museum on Learn...Wow!. Please give me another perspective, check the facts, and add anything important that's missing.\n\n` + textOut;
+      $('bListen').onclick = () => speak([{ text: plain(d.summary) + ' ' + arr(d.sections).map(s => s.heading + '. ' + arr(s.paragraphs).map(plain).join(' ')).join(' '), voice: histVoice() }]);
+      $('rCopy').onclick = () => copy(textOut, 'Report copied');
+      $('rAI').onclick = $('rAI2').onclick = () => copy(aiText, 'Copied. Paste it into another AI.');
+      $('rPrint').onclick = () => window.print();
+      $('rAsk').onclick = () => openTab('ask');
+      if ($('rDouble')) $('rDouble').onclick = () => loadReport(true);
+    } catch (e) {
+      panel.innerHTML = `<div class="err">${esc(e.message)}</div><div class="listen" style="margin-top:8px"><button class="cbtn" id="retry">Try Again</button></div>`;
+      $('retry').onclick = () => loadReport(double);
+    }
+  }
+
+  // ---------- Voices: a queue of {text, voice}. The Legacy Panel highlights whoever is talking. ----------
+  function chunks(t) {
+    const parts = String(t).replace(/\s+/g, ' ').match(/[^.!?]+[.!?]*\s*/g) || [t];
+    const out = []; let cur = '';
+    parts.forEach(s => { if ((cur + s).length > 1600) { if (cur) out.push(cur.trim()); cur = s; } else cur += s; });
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  }
+  function speak(items) {
+    stopAudio();
+    const a = state.audio;
+    a.items = items.slice();
+    a.queue = [];
+    items.forEach(it => chunks(it.text).forEach(c => a.queue.push({ text: c, voice: it.voice, line: it.line })));
+    a.paused = false; $('bPause').textContent = '❚❚ Pause';
+    toast('Getting the voices ready...');
+    a.run = (a.run || 0) + 1;
+    playNext(a.run, null);
+  }
+  function fetchVoice(job) {
+    return fetch('/api/speak', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: job.text, voice: job.voice }) })
+      .then(r => { if (!r.ok) throw new Error('voice'); return r.blob(); });
+  }
+  async function playNext(run, ready) {
+    const a = state.audio;
+    if (run !== a.run) return;
+    document.querySelectorAll('.line.speaking').forEach(x => x.classList.remove('speaking'));
+    if (!a.queue.length) { a.el = null; return; }
+    const job = a.queue.shift();
+    const next = a.queue[0];
+    try {
+      const blob = await (ready || fetchVoice(job));
+      if (run !== a.run) return;
+      const nextReady = next ? fetchVoice(next).catch(() => null) : null; // load the next voice while this one plays
+      const el = new Audio(URL.createObjectURL(blob));
+      a.el = el;
+      el.onended = () => playNext(run, nextReady && nextReady.then(b => b || fetchVoice(next)));
+      el.volume = +$('vol').value; el.defaultPlaybackRate = el.playbackRate = $('slow').classList.contains('on') ? 0.85 : 1;
+      if (job.line != null && $('ln' + job.line)) { const ln = $('ln' + job.line); ln.classList.add('speaking'); ln.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      if (!a.paused) el.play().catch(() => {});
+    } catch (e) { toast('The voices are resting right now. Please try again.'); }
+  }
+  function stopAudio() {
+    const a = state.audio;
+    a.run = (a.run || 0) + 1; a.queue = [];
+    if (a.el) { a.el.pause(); a.el = null; }
+    a.paused = false; $('bPause').textContent = '❚❚ Pause';
+    document.querySelectorAll('.line.speaking').forEach(x => x.classList.remove('speaking'));
+  }
+
+  // ---------- control bar ----------
+  $('bStart').onclick = goStart;
+  $('bClose').onclick = () => {
+    stopAudio(); stopMic();
+    if (!state.person) { if (state.wing) goStart(); return; }
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('on'));
+    state.tab = null;
+    $('panel').innerHTML = `<p class="hook" style="margin:0">Closed. Pick any room above to keep exploring ${esc(state.person.name)}.</p>`;
+  };
+  $('bRestart').onclick = () => {
+    const a = state.audio;
+    if (a.el && a.items.length) { speak(a.items); return; }
+    if (state.tab === 'ask') { state.chat = []; state.asked = 0; }
+    if (state.tab) openTab(state.tab); else if (state.person) openTab('famous'); else if (state.wing) openWing(state.wing);
+  };
+  $('bPause').onclick = () => {
+    const a = state.audio; if (!a.el) { toast('Nothing is playing'); return; }
+    if (a.paused) { a.paused = false; a.el.play().catch(() => {}); $('bPause').textContent = '❚❚ Pause'; }
+    else { a.paused = true; a.el.pause(); $('bPause').textContent = '▶ Resume'; }
+  };
+  $('bStop').onclick = () => { stopAudio(); stopMic(); };
+  const ZOOMS = [1, 1.15, 1.3]; let zi = 0;
+  function applyZoom() { document.querySelectorAll('.wrap').forEach(el => el.style.zoom = ZOOMS[zi]); toast(['Regular', 'Large', 'Extra Large'][zi] + ' text'); }
+  $('szUp').onclick = () => { if (zi < ZOOMS.length - 1) { zi++; applyZoom(); } };
+  $('szDown').onclick = () => { if (zi > 0) { zi--; applyZoom(); } };
+  $('vol').oninput = () => { if (state.audio.el) state.audio.el.volume = +$('vol').value; };
+  $('slow').onclick = () => { const on = $('slow').classList.toggle('on'); if (state.audio.el) state.audio.el.playbackRate = on ? 0.85 : 1; toast(on ? 'Slower voice' : 'Normal speed'); };
+  $('narr').onchange = () => { if (state.tab === 'ask') { const keep = state.chat; renderAsk(); state.chat = keep; drawChat(); } };
+
+  buildWall();
+  buildStart();
+})();
+</script>
+<script>
+// Tells the website page how tall the tool is, so the frame fits without a scroll bar
+(function () { if (window.parent === window) return; let last = 0; const send = () => { const h = Math.ceil(document.body.getBoundingClientRect().height) + 2; if (Math.abs(h - last) > 4) { last = h; try { window.parent.postMessage({ lwToolHeight: h }, '*'); } catch (e) {} } }; try { new ResizeObserver(send).observe(document.body); } catch (e) { setInterval(send, 800); } window.addEventListener('load', send); send(); })();
+</script>
+</body>
+</html>
