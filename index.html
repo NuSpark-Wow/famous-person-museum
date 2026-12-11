@@ -127,13 +127,14 @@
   /* banner: Hall of Fame wall */
   .wall{max-width:1100px;margin:14px auto 4px;padding:0 14px}
   .wall h2{margin:0 0 8px;font-size:20px;color:var(--onyx);text-align:center}
-  .wallgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
-  @media (max-width:820px){.wallgrid{grid-template-columns:repeat(4,1fr)}}
-  .frame{position:relative;aspect-ratio:3/4;border-radius:8px;overflow:hidden;border:3px solid var(--gold);background:linear-gradient(160deg,var(--onyx2),var(--velvet));padding:0;color:#fff;box-shadow:0 4px 10px rgba(28,20,24,.25)}
-  .frame:hover{transform:translateY(-2px)}
-  .frame img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
-  .frame .ini{display:flex;align-items:center;justify-content:center;height:100%;font-family:Georgia,serif;font-size:30px;color:var(--gold2)}
-  .frame .cap{position:absolute;left:0;right:0;bottom:0;background:rgba(28,20,24,.85);font-size:12px;line-height:1.25;padding:4px 5px;text-align:center;font-weight:600}
+  .doors{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+  @media (max-width:820px){.doors{grid-template-columns:repeat(4,1fr)}}
+  @media (max-width:480px){.doors{grid-template-columns:repeat(3,1fr)}}
+  .door{position:relative;aspect-ratio:3/4;border-radius:999px 999px 8px 8px;border:3px solid var(--gold);background:linear-gradient(180deg,var(--velvet2),var(--velvet) 55%,#5e1020);color:#fff;padding:18% 4px 8px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;box-shadow:inset 0 0 0 4px rgba(0,0,0,.18),0 4px 10px rgba(28,20,24,.25);transition:.15s}
+  .door:hover{transform:translateY(-3px);box-shadow:inset 0 0 0 4px rgba(0,0,0,.18),0 8px 16px rgba(28,20,24,.35)}
+  .door:after{content:"";position:absolute;right:12%;top:86%;width:7px;height:7px;border-radius:50%;background:var(--gold2)}
+  .door .ic{font-size:clamp(26px,4vw,40px);line-height:1;background:rgba(255,255,255,.12);border:2px solid var(--gold);border-radius:50%;width:clamp(48px,7vw,70px);height:clamp(48px,7vw,70px);display:flex;align-items:center;justify-content:center}
+  .door .nm{font-size:12.5px;font-weight:700;line-height:1.25;text-align:center;color:var(--gold2)}
   .credit{font-size:11.5px;color:var(--muted);text-align:center;margin:6px 0 0}
 
   /* controls */
@@ -185,7 +186,7 @@
   @media (max-width:760px){.people{grid-template-columns:repeat(2,1fr)}}
   .ptile{background:#fff;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;padding:0;text-align:left;color:var(--ink);display:flex;flex-direction:column}
   .ptile:hover{border-color:var(--gold);box-shadow:0 6px 14px rgba(28,20,24,.15)}
-  .ptile .pic{aspect-ratio:1;background:linear-gradient(160deg,var(--onyx2),var(--velvet));position:relative}
+  .ptile .pic{aspect-ratio:2/1;display:flex;align-items:center;justify-content:center;font-size:38px;background:linear-gradient(160deg,var(--onyx2),var(--velvet));position:relative}
   .ptile .pic img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
   .ptile .pic .ini{display:flex;align-items:center;justify-content:center;height:100%;font-family:Georgia,serif;font-size:38px;color:var(--gold2)}
   .ptile .txt{padding:8px 10px 10px;font-size:14px;line-height:1.4}
@@ -195,11 +196,14 @@
   /* exhibit */
   .plaque{display:grid;grid-template-columns:220px 1fr;gap:18px;background:linear-gradient(135deg,#1c1418,#3a1520);color:#fff;border:3px solid var(--gold);border-radius:18px;padding:16px;margin:20px 0 14px;box-shadow:0 10px 26px rgba(28,20,24,.25)}
   @media (max-width:640px){.plaque{grid-template-columns:1fr;text-align:center}}
-  .portrait{aspect-ratio:3/4;border-radius:10px;overflow:hidden;border:3px solid var(--gold);background:linear-gradient(160deg,var(--onyx2),var(--velvet));max-width:220px;width:100%;margin:0 auto}
-  .portrait img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
-  .portrait .ini{display:flex;align-items:center;justify-content:center;height:100%;font-family:Georgia,serif;font-size:56px;color:var(--gold2)}
-  .pcredit{font-size:11px;color:#d8c9b8;margin-top:4px;line-height:1.3;max-width:220px;margin-left:auto;margin-right:auto}
-  .pcredit a{color:#d8c9b8}
+  .photobox{border-radius:12px;border:3px dashed var(--gold);background:rgba(255,255,255,.06);color:#fff;padding:16px 12px;width:100%;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:210px}
+  .photobox:hover{background:rgba(212,168,58,.16)}
+  .photobox .cam{font-size:48px;line-height:1}
+  .photobox strong{font-family:Georgia,serif;font-size:19px;color:var(--gold2);line-height:1.25}
+  .photobox small{font-size:13px;color:#e9dccb;line-height:1.4}
+  .photobox .arrow{font-size:26px;color:var(--gold);animation:bob 1.6s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+  @media (max-width:640px){.photobox{min-height:0}}
   .plaque .ttl{color:var(--gold2);font-size:14px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
   .plaque h2{margin:2px 0 2px;font-size:clamp(28px,4.5vw,40px);color:#fff}
   .plaque .yrs{color:#e9dccb;font-size:15px}
@@ -297,9 +301,9 @@
 <div class="carpet"></div>
 
 <div class="wall">
-  <h2>★ The Hall of Fame ★</h2>
-  <div class="wallgrid" id="wall"></div>
-  <p class="credit">Tap a portrait to open the exhibit. Real photos from Wikimedia Commons, freely licensed.</p>
+  <h2>★ The Museum Doors ★</h2>
+  <div class="doors" id="wall"></div>
+  <p class="credit">Tap a door to walk into that wing.</p>
 </div>
 
 <div class="controls">
@@ -368,7 +372,7 @@
     <div class="panel" id="panel"></div>
   </section>
 
-  <p class="note">The Famous Person Museum celebrates people for their achievements. It's a highlight tour, not a full biography. Photos are shown only when a freely licensed real photo is available, and the Legacy Panel voices are AI characters, not real people. AI can make mistakes, so double-check anything important.</p>
+  <p class="note">The Famous Person Museum celebrates people for their achievements. It's a highlight tour, not a full biography. Tap See Photos on any exhibit to find real photos below the museum. The Legacy Panel voices are AI characters, not real people. AI can make mistakes, so double-check anything important.</p>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -388,18 +392,6 @@
     { g: 2, id: 'explorers', icon: '🚀', name: 'Explorers & Astronauts', blurb: 'The ones who went where no one had gone before', ex: 'Neil Armstrong, Amelia Earhart, Sally Ride, Jacques Cousteau' },
     { g: 2, id: 'artists', icon: '🎨', name: 'Artists & Designers', blurb: 'Painters, photographers, architects and designers', ex: 'Norman Rockwell, Frida Kahlo, Frank Lloyd Wright, Coco Chanel' },
     { g: 2, id: 'heroes', icon: '🦸', name: 'Heroes & Humanitarians', blurb: 'People honored for courage, kindness and service', ex: 'Harriet Tubman, Clara Barton, Mother Teresa, Jonas Salk' }
-  ];
-
-  // Hall of Fame wall: 8 portraits (photos load from Wikimedia Commons when freely licensed)
-  const WALL = [
-    { name: 'Abraham Lincoln', wiki: 'Abraham Lincoln' },
-    { name: 'Amelia Earhart', wiki: 'Amelia Earhart' },
-    { name: 'Babe Ruth', wiki: 'Babe Ruth' },
-    { name: 'Lucille Ball', wiki: 'Lucille Ball' },
-    { name: 'Louis Armstrong', wiki: 'Louis Armstrong' },
-    { name: 'Albert Einstein', wiki: 'Albert Einstein' },
-    { name: 'Marilyn Monroe', wiki: 'Marilyn Monroe' },
-    { name: 'Neil Armstrong', wiki: 'Neil Armstrong' }
   ];
 
   const TABS = [
@@ -462,30 +454,14 @@
     if (window.parent !== window) try { window.parent.postMessage({ lwToolScroll: 1 }, '*'); } catch (e) {}
   };
 
-  // ---------- portraits: 3 lookups at a time ----------
-  const pq = { list: [], busy: 0, seen: {} };
-  function portrait(wiki) {
-    if (pq.seen[wiki]) return pq.seen[wiki];
-    pq.seen[wiki] = new Promise(done => { pq.list.push({ wiki, done }); pump(); });
-    return pq.seen[wiki];
+  // See Photos: copies the name (to paste into the photo finder) and asks the website page to scroll down to it.
+  // When the tool is opened on its own (not on the website), it opens Google Images in a small window instead.
+  function seePhotos(name) {
+    copy(name, 'Name copied. Paste it into the photo finder below.');
+    if (window.parent !== window) { lwMorePhotos(); return; }
+    realOne(name);
   }
-  function pump() {
-    while (pq.busy < 3 && pq.list.length) {
-      const job = pq.list.shift(); pq.busy++;
-      fetch('/api/portrait?wiki=' + encodeURIComponent(job.wiki)).then(r => r.json()).catch(() => ({ found: false }))
-        .then(p => { pq.busy--; job.done(p || { found: false }); pump(); });
-    }
-  }
-  function fillPic(el, wiki, name) {
-    if (!wiki) return;
-    portrait(wiki).then(p => {
-      if (!p || !p.found || !el.isConnected) return;
-      const im = new Image(); im.alt = name; im.loading = 'lazy';
-      im.onload = () => { el.innerHTML = ''; el.appendChild(im); el.title = `${name}. Photo: ${p.artist}, ${p.license}, via Wikimedia Commons`; };
-      im.src = p.src;
-    });
-  }
-  // See the Real One: Google Images for this person, in a small window so this page stays open
+  // Google Images for this person, in a small window so this page stays open
   function realOne(name) {
     const url = 'https://www.google.com/search?udm=2&safe=active&q=' + encodeURIComponent(name);
     const w = 900, h = 650, left = Math.max(0, screen.availWidth - w - 40);
@@ -493,14 +469,10 @@
     if (!win) window.open(url, '_blank');
   }
 
-  // ---------- Hall of Fame wall ----------
+  // ---------- Museum doors: one icon door per wing ----------
   function buildWall() {
-    $('wall').innerHTML = WALL.map((p, i) => `<button class="frame" data-i="${i}" aria-label="${esc(p.name)}"><div class="ini">${initials(p.name)}</div><span class="cap">${esc(p.name)}</span></button>`).join('');
-    document.querySelectorAll('.frame').forEach(b => {
-      const p = WALL[+b.dataset.i];
-      b.onclick = () => findPerson(p.name, null);
-      portrait(p.wiki).then(x => { if (x && x.found) { b.innerHTML = `<img src="${esc(x.src)}" alt="${esc(p.name)}"><span class="cap">${esc(p.name)}</span>`; b.title = `${p.name}. Photo: ${x.artist}, ${x.license}, via Wikimedia Commons`; } });
-    });
+    $('wall').innerHTML = WINGS.map(w => `<button class="door" data-id="${w.id}" aria-label="${esc(w.name)} wing"><span class="ic">${w.icon}</span><span class="nm">${esc(w.name)}</span></button>`).join('');
+    document.querySelectorAll('.door').forEach(b => b.onclick = () => openWing(WINGS.find(w => w.id === b.dataset.id)));
   }
 
   // ---------- start ----------
@@ -532,19 +504,18 @@
     $('wingEx').textContent = 'Examples: ' + w.ex; $('wingInput').value = ''; $('wingOut').innerHTML = '';
     show('wingScreen'); scrollTo('wingScreen');
     const box = $('hall');
-    box.innerHTML = `<div class="scene"><div><div class="hourglass">⏳</div><div>Opening the doors to the ${esc(w.name)} wing...</div></div></div>` + waiting('The Curator is hanging the portraits...');
+    box.innerHTML = `<div class="scene"><div><div class="hourglass">⏳</div><div>Opening the doors to the ${esc(w.name)} wing...</div></div></div>` + waiting('The Curator is setting up the wing...');
     try {
       const d = state.cache['hall:' + w.id] || await api({ mode: 'hall', wing: w.id });
       if (state.wing !== w) return;
       state.cache['hall:' + w.id] = d;
       box.innerHTML = `<div class="scene" id="scene"><div><div class="hourglass">⏳</div><div>Painting the hall...</div></div></div>
         <div class="welcome">${rich(d.welcome)}<div class="listen" style="margin:8px 0 0"><button class="cbtn" id="hearWing">🔊 Hear the Welcome</button></div></div>
-        <div class="people">${arr(d.people).slice(0, 8).map((p, i) => `<button class="ptile" data-i="${i}"><div class="pic"><div class="ini">${initials(p.name)}</div></div><div class="txt"><strong>${esc(p.name)}</strong><span class="yrs">${esc(p.years || '')}</span><div>${esc(p.knownfor || '')}</div></div></button>`).join('')}</div>`;
+        <div class="people">${arr(d.people).slice(0, 8).map((p, i) => `<button class="ptile" data-i="${i}"><div class="pic">${w.icon}</div><div class="txt"><strong>${esc(p.name)}</strong><span class="yrs">${esc(p.years || '')}</span><div>${esc(p.knownfor || '')}</div></div></button>`).join('')}</div>`;
       $('hearWing').onclick = () => speak([{ text: plain(d.welcome), voice: 'harper' }]);
       box.querySelectorAll('.ptile').forEach(b => {
         const p = d.people[+b.dataset.i];
         b.onclick = () => findPerson(p.name, null, p);
-        fillPic(b.querySelector('.pic'), p.wiki, p.name);
       });
       drawScene(d.scene, w);
     } catch (e) {
@@ -608,17 +579,12 @@
     stopAudio(); stopMic();
     state.person = p; state.chat = []; state.asked = 0;
     const wing = WINGS.find(w => w.id === p.wing);
-    $('plaque').innerHTML = `<div><div class="portrait" id="pPic"><div class="ini">${initials(p.name)}</div></div><div class="pcredit" id="pCredit"></div></div>
+    $('plaque').innerHTML = `<div><button class="photobox" id="seePhotos" type="button"><span class="cam">📷</span><strong>See Photos of ${esc(p.name)}</strong><small>Real photos are just below the museum. Tap here to scroll down.</small><span class="arrow">▼</span></button></div>
       <div><div class="ttl">${esc(p.title || (wing ? wing.name : 'Famous Person'))}</div><h2>${esc(p.name)}</h2><div class="yrs">${esc(p.years || '')}</div>
-      <div class="stars">★★★★★</div><div class="known">Known for <b>${esc(p.knownfor || '')}</b></div>
-      <div class="listen"><button class="cbtn gold" id="seeReal">📷 See the Real One</button>${wing ? `<button class="sbtn" id="toWing" style="background:transparent;color:#fff;border-color:#fff">${wing.icon} Visit the ${esc(wing.name)} Wing</button>` : ''}</div></div>`;
-    $('seeReal').onclick = () => realOne(p.name);
+      <div class="stars">★★★★★</div><div class="known">★ <b>${esc(p.knownfor || '')}</b></div>
+      ${wing ? `<div class="listen"><button class="sbtn" id="toWing" style="background:transparent;color:#fff;border-color:#fff">${wing.icon} Visit the ${esc(wing.name)} Wing</button></div>` : ''}</div>`;
+    $('seePhotos').onclick = () => seePhotos(p.name);
     if ($('toWing')) $('toWing').onclick = () => openWing(wing);
-    portrait(p.wiki || p.name).then(x => {
-      if (!x || !x.found || state.person !== p) return;
-      $('pPic').innerHTML = `<img src="${esc(x.src)}" alt="${esc(p.name)}">`;
-      $('pCredit').innerHTML = `Real photo: ${esc(x.artist)}, <a href="${esc(x.page)}" target="_blank" rel="noopener">${esc(x.license)}</a>, via Wikimedia Commons`;
-    });
     const tabBtn = t => `<button class="tab" data-tab="${t.id}">${esc(t.label)}</button>`;
     $('tabs1').innerHTML = TABS.filter(t => t.row === 1).map(tabBtn).join('');
     $('tabs2').innerHTML = TABS.filter(t => t.row === 2).map(tabBtn).join('');
@@ -658,14 +624,14 @@
     const l = $('bListen'); if (l) l.onclick = () => speak(items);
     const n = $('bNext'); if (n) n.onclick = () => { const order = TABS.map(t => t.id); openTab(order[(order.indexOf(state.tab) + 1) % order.length]); };
   }
+  const wingIcon = () => { const w = WINGS.find(x => x.id === (state.person && state.person.wing)); return w ? w.icon : '★'; };
   function personTiles(list, cls) {
-    return `<div class="people" style="padding:6px 0 0">${arr(list).slice(0, 8).map((x, i) => `<button class="ptile ${cls || ''}" data-i="${i}"><div class="pic"><div class="ini">${initials(x.name)}</div></div><div class="txt"><strong>${esc(x.name)}</strong>${x.years ? `<span class="yrs">${esc(x.years)}</span>` : ''}<div>${rich(x.why || '')}</div></div></button>`).join('')}</div>`;
+    return `<div class="people" style="padding:6px 0 0">${arr(list).slice(0, 8).map((x, i) => `<button class="ptile ${cls || ''}" data-i="${i}"><div class="pic">${wingIcon(x)}</div><div class="txt"><strong>${esc(x.name)}</strong>${x.years ? `<span class="yrs">${esc(x.years)}</span>` : ''}<div>${rich(x.why || '')}</div></div></button>`).join('')}</div>`;
   }
   function wireTiles(list) {
     document.querySelectorAll('#panel .ptile').forEach(b => {
       const x = list[+b.dataset.i];
       b.onclick = () => findPerson(x.name, null, x);
-      fillPic(b.querySelector('.pic'), x.wiki || x.name, x.name);
     });
   }
 
@@ -942,6 +908,8 @@
 })();
 </script>
 <script>
+// "See Photos": asks the website page to scroll down to the photo finder section (CSS ID "photos")
+function lwMorePhotos(){ try { parent.postMessage({ lwScrollPhotos: true }, "*"); } catch (e) {} }
 // Tells the website page how tall the tool is, so the frame fits without a scroll bar
 (function () { if (window.parent === window) return; let last = 0; const send = () => { const h = Math.ceil(document.body.getBoundingClientRect().height) + 2; if (Math.abs(h - last) > 4) { last = h; try { window.parent.postMessage({ lwToolHeight: h }, '*'); } catch (e) {} } }; try { new ResizeObserver(send).observe(document.body); } catch (e) { setInterval(send, 800); } window.addEventListener('load', send); send(); })();
 </script>
