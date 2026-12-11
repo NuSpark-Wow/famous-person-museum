@@ -204,6 +204,7 @@ module.exports = async (req, res) => {
   const savedKey = mode === 'section' && SECTIONS[body.section] ? PFX + 'sec:' + norm(person) + ':' + body.section + (body.section === 'debate' ? ':' + castSig : '')
     : mode === 'hall' && WINGS[body.wing] ? PFX + 'hall2:' + body.wing
     : mode === 'check' ? PFX + 'chk2:' + norm(body.name)
+    : mode === 'chip' ? PFX + 'chip:' + norm(person) + ':' + norm(body.item)
     : mode === 'report' ? PFX + 'rep:' + norm(person) + ':' + (body.double ? 'd' : 's') : '';
   if (savedKey) {
     const saved = await kvGet(savedKey);
@@ -244,6 +245,18 @@ Otherwise reply {"name":"full name as best known","years":"birth year to death y
       if (!person) return res.status(400).json({ error: 'Pick a person first.' });
       const ask = sec.ask.replace('{{CAST}}', castText(castOf(body))).replace('{{POLITICS}}', POLITICS);
       const out = await callJSON(sec.model === 'rich' ? MODEL : FAST_MODEL, VOICE, personLine(body) + '\n' + NOT_HERE + '\n\n' + ask, sec.tokens);
+      if (!out.unknown) await kvSet(savedKey, out, DAYS30);
+      return res.status(200).json(out);
+    }
+
+    if (mode === 'chip') {
+      const item = clip(body.item, 120);
+      if (!person || !item) return res.status(400).json({ error: 'Pick something to learn about first.' });
+      const ask = `The visitor tapped one of the things this person is best known for: ${item}
+Explain it in 2 to 3 short paragraphs (3 to 5 sentences each): what it is, the story behind it and this person's part in it, and why it still matters. Accurate, warm and plain English, with key words in <b></b>.
+Also decide whether a picture would help. Only for an OBJECT, PLACE, ANIMAL, INVENTION, BUILDING or EVENT SCENE (for example a ship, an island, a telephone, a stadium). NEVER for a person, a face, a movie role or character, a song, a brand, a logo or a book cover.
+JSON: {"title":"short title","paragraphs":["2 to 3 paragraphs"],"picture":"if a picture helps: one or two sentences describing a realistic, historically accurate scene of the object, place or animal with no people's faces, no text and no logos; otherwise empty string"}`;
+      const out = await callJSON(FAST_MODEL, VOICE, personLine(body) + '\n\n' + ask, 1600);
       if (!out.unknown) await kvSet(savedKey, out, DAYS30);
       return res.status(200).json(out);
     }
